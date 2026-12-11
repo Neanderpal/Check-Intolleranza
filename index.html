@@ -38,6 +38,13 @@
       </div>
       <p id="status" class="status" role="status" aria-live="polite">Premi “Avvia fotocamera” e inquadra la lista ingredienti. Tieni fermo il telefono: la lettura parte da sola.</p>
       <p id="diag" class="diag" aria-hidden="true"></p>
+      <div class="guide-ctl">
+        <label>Larghezza del riquadro <output id="gw-out"></output>
+          <input type="range" id="gw" min="30" max="100" step="5"></label>
+        <label>Altezza del riquadro <output id="gh-out"></output>
+          <input type="range" id="gh" min="15" max="90" step="5"></label>
+        <p class="small">Stringi il riquadro attorno alla sola lista degli ingredienti: così il lettore ignora il resto.</p>
+      </div>
       <div class="actions">
         <button id="btn-start" class="primary">Avvia fotocamera</button>
         <button id="btn-shot" class="primary" hidden>Scatta ora</button>
@@ -116,6 +123,7 @@
 <canvas id="work" hidden></canvas>
 <script src="vendor/tesseract.min.js"></script>
 <script src="rules.js"></script>
+<script src="layout.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

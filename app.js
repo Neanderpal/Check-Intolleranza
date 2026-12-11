@@ -13,7 +13,7 @@
   var LEVEL_TXT = { off: 'Ignorata', mild: 'Regole blande', strict: 'Regole strette' };
 
   /* ---------- profilo ---------- */
-  var profile = { fruttosio: 0, lattosio: 0, glutine: 0, celiachia: false, lang: 'spa+ita' };
+  var profile = { fruttosio: 0, lattosio: 0, glutine: 0, celiachia: false, lang: 'spa+ita', guideW: 85, guideH: 40 };
   var hadSaved = false;
 
   function loadProfile() {
@@ -29,6 +29,15 @@
     });
     profile.celiachia = !!(p && p.celiachia);
     profile.lang = (p && LANGS.indexOf(p.lang) >= 0) ? p.lang : 'spa+ita';
+    var gw = Number(p && p.guideW), gh = Number(p && p.guideH);
+    profile.guideW = isFinite(gw) && gw >= 30 && gw <= 100 ? gw : 85;
+    profile.guideH = isFinite(gh) && gh >= 15 && gh <= 90 ? gh : 40;
+  }
+  function applyGuide() {
+    var vf = $('viewfinder');
+    vf.style.setProperty('--gw', profile.guideW + '%'); vf.style.setProperty('--gh', profile.guideH + '%');
+    $('gw').value = profile.guideW; $('gh').value = profile.guideH;
+    $('gw-out').textContent = profile.guideW + '%'; $('gh-out').textContent = profile.guideH + '%';
   }
   function saveProfile() {
     try { localStorage.setItem(STORE_KEY, JSON.stringify(profile)); hadSaved = true; } catch (e) { /* ignora */ }
@@ -70,7 +79,7 @@
     $('celiachia').checked = profile.celiachia;
     $('lang').value = profile.lang;
   }
-  function onProfileChanged() { if (lastText !== null) showResult(lastText); }
+  function onProfileChanged() { if (lastText !== null) showResult(lastText, lastRaw); }
 
   /* ---------- schede ---------- */
   function showTab(name) {
@@ -130,7 +139,7 @@
     var box = $('viewfinder').getBoundingClientRect(), cw = box.width, ch = box.height;
     var vw = v.videoWidth, vh = v.videoHeight;
     var sc = Math.max(cw / vw, ch / vh), ox = (vw * sc - cw) / 2, oy = (vh * sc - ch) / 2;
-    var gx = cw * 0.05, gy = ch * 0.08, gw = cw * 0.90, gh = ch * 0.84;
+    var gw = cw * profile.guideW / 100, gh = ch * profile.guideH / 100, gx = (cw - gw) / 2, gy = (ch - gh) / 2;
     var r = { sx: (gx + ox) / sc, sy: (gy + oy) / sc, sw: gw / sc, sh: gh / sc };
     r.sx = Math.max(0, r.sx); r.sy = Math.max(0, r.sy);
     r.sw = Math.min(vw - r.sx, r.sw); r.sh = Math.min(vh - r.sy, r.sh);
@@ -215,7 +224,7 @@
     var g = guideRect(v);
     var cv = prepare(v, g.sx, g.sy, g.sw, g.sh);
     lastCaptureAt = Date.now();
-    readImage(cv, '6'); // un solo blocco di testo
+    readImage(cv, '3');
   }
 
   /* ---------- OCR ---------- */
@@ -252,10 +261,11 @@
     setProgress(0.02, 'Preparo il lettore…');
     getWorker().then(function (w) {
       return w.setParameters({ tessedit_pageseg_mode: psm || '3', preserve_interword_spaces: '1' })
-        .then(function () { return w.recognize(canvas); });
+        .then(function () { return w.recognize(canvas, {}, { text: true, blocks: true }); });
     }).then(function (res) {
       busy = false; $('progress').hidden = true;
-      showResult((res && res.data && res.data.text) || '');
+      var picked = Layout.pick((res && res.data) || {}, Rules);
+      showResult(picked.text || '', picked.raw);
     }).catch(function (err) {
       busy = false; $('progress').hidden = true; $('scan-input').hidden = false;
       $('viewfinder').className = stream ? 'viewfinder live' : 'viewfinder';
@@ -276,7 +286,7 @@
   }
 
   /* ---------- risultato ---------- */
-  var lastText = null;
+  var lastText = null, lastRaw = null;
   var VERDICT = {
     G: { sym: '✓', title: 'Verde', sub: 'Non ho trovato ingredienti problematici per il tuo profilo.' },
     Y: { sym: '!', title: 'Giallo: da valutare', sub: 'C\'è qualcosa che dipende dalla tua tolleranza o che non riesco a classificare.' },
@@ -286,8 +296,8 @@
   };
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 
-  function showResult(text) {
-    lastText = text;
+  function showResult(text, raw) {
+    lastText = text; lastRaw = raw == null ? null : raw;
     stopCamera();
     $('scan-input').hidden = true; $('progress').hidden = true;
     var res = Rules.analyze(text, profile);
@@ -342,8 +352,14 @@
     det.appendChild(el('summary', null, 'Testo letto (puoi correggerlo)'));
     var ta = el('textarea'); ta.rows = 7; ta.value = text; ta.id = 'edit-text'; ta.spellcheck = false;
     det.appendChild(ta);
-    var b2 = el('button', 'secondary', 'Ricalcola'); b2.addEventListener('click', function () { showResult(ta.value); });
+    var b2 = el('button', 'secondary', 'Ricalcola'); b2.addEventListener('click', function () { showResult(ta.value, lastRaw); });
     det.appendChild(b2); host.appendChild(det);
+    if (lastRaw && lastRaw.trim() && lastRaw.trim() !== text.trim()) {
+      var det2 = el('details', 'box'); det2.appendChild(el('summary', null, 'Tutto il testo letto dalla foto'));
+      var ta2 = el('textarea'); ta2.rows = 7; ta2.value = lastRaw; ta2.readOnly = true; det2.appendChild(ta2);
+      var b3 = el('button', 'secondary', 'Usa questo testo'); b3.addEventListener('click', function () { showResult(lastRaw, lastRaw); });
+      det2.appendChild(b3); host.appendChild(det2);
+    }
 
     var again = el('div', 'actions'); var nb = el('button', 'primary', 'Nuova scansione');
     nb.addEventListener('click', newScan); again.appendChild(nb); host.appendChild(again);
@@ -351,7 +367,7 @@
   }
 
   function newScan() {
-    lastText = null;
+    lastText = null; lastRaw = null;
     $('result').hidden = true; $('result').textContent = '';
     $('scan-input').hidden = false; $('paste-box').hidden = true;
     $('viewfinder').className = 'viewfinder';
@@ -361,7 +377,7 @@
 
   /* ---------- eventi ---------- */
   function init() {
-    loadProfile(); buildThermos(); refreshThermos();
+    loadProfile(); buildThermos(); refreshThermos(); applyGuide();
     $('profile-json').value = JSON.stringify(profile);
 
     $('tab-scan').addEventListener('click', function () { showTab('scan'); });
@@ -374,6 +390,8 @@
     $('btn-paste-go').addEventListener('click', function () { showResult($('paste-text').value); });
     $('celiachia').addEventListener('change', function (e) { profile.celiachia = e.target.checked; refreshThermos(); saveProfile(); onProfileChanged(); });
     $('lang').addEventListener('change', function (e) { profile.lang = e.target.value; saveProfile(); });
+    $('gw').addEventListener('input', function (e) { profile.guideW = Number(e.target.value); applyGuide(); saveProfile(); });
+    $('gh').addEventListener('input', function (e) { profile.guideH = Number(e.target.value); applyGuide(); saveProfile(); });
 
     $('btn-copy').addEventListener('click', function () {
       var ta = $('profile-json');
@@ -382,7 +400,7 @@
       catch (e) { ta.select(); try { document.execCommand('copy'); done(); } catch (e2) { $('profile-msg').textContent = 'Seleziona e copia il testo a mano.'; } }
     });
     $('btn-import').addEventListener('click', function () {
-      try { applyProfile(JSON.parse($('profile-json').value)); refreshThermos(); saveProfile(); onProfileChanged(); $('profile-msg').textContent = 'Profilo importato.'; }
+      try { applyProfile(JSON.parse($('profile-json').value)); refreshThermos(); applyGuide(); saveProfile(); onProfileChanged(); $('profile-msg').textContent = 'Profilo importato.'; }
       catch (e) { $('profile-msg').textContent = 'Il testo non è un profilo valido.'; }
     });
 

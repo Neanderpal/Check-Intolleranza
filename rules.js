@@ -439,5 +439,15 @@
     return result;
   }
 
-  return { analyze: analyze, levelOf: levelOf, sectionize: sectionize, tokenize: tokenize, norm: norm, RULES: RULES };
+  // quanta parte del testo e' fatta di ingredienti che conosco (serve a scegliere il paragrafo giusto)
+  function scoreText(text) {
+    var toks = tokenize(sectionize(text).ingredients), known = 0;
+    toks.forEach(function (tk) {
+      var s = norm(tk.text);
+      if (NEUTRAL.test(s) || INTOLS.some(function (i) { return findMatches(RULES[i], s).length > 0; })) known++;
+    });
+    return { total: toks.length, known: known };
+  }
+
+  return { analyze: analyze, levelOf: levelOf, sectionize: sectionize, tokenize: tokenize, norm: norm, scoreText: scoreText, RULES: RULES };
 });
