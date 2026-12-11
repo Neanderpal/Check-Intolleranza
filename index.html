@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Check Intolleranza</title>
+<meta name="description" content="Inquadra l'etichetta di un prodotto e ottieni un bollino verde, giallo o rosso in base al tuo profilo di intolleranza a fruttosio, lattosio e glutine.">
+<meta name="theme-color" content="#1f6f54">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Check Intolleranza">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <h1>Check Intolleranza</h1>
+  <nav class="tabs" role="tablist">
+    <button role="tab" id="tab-scan" aria-selected="true" aria-controls="view-scan">Scansiona</button>
+    <button role="tab" id="tab-profile" aria-selected="false" aria-controls="view-profile">Profilo</button>
+  </nav>
+</header>
+
+<main>
+  <!-- ===================== SCANSIONE ===================== -->
+  <section id="view-scan" role="tabpanel" aria-labelledby="tab-scan">
+    <div id="scan-input">
+      <div class="viewfinder" id="viewfinder">
+        <video id="video" playsinline muted autoplay></video>
+        <div class="guide" aria-hidden="true"></div>
+        <div class="hold" id="hold" aria-hidden="true"><span id="hold-bar"></span></div>
+        <div class="vf-empty" id="vf-empty">
+          <p>Inquadra la lista degli ingredienti sulla confezione.</p>
+        </div>
+      </div>
+      <p id="status" class="status" role="status" aria-live="polite">Premi “Avvia fotocamera” e inquadra la lista ingredienti. Tieni fermo il telefono: la lettura parte da sola.</p>
+      <div class="actions">
+        <button id="btn-start" class="primary">Avvia fotocamera</button>
+        <button id="btn-shot" class="secondary" hidden>Scatta ora</button>
+        <button id="btn-stop" class="ghost" hidden>Spegni</button>
+      </div>
+      <div class="alt">
+        <label class="filebtn">Scegli una foto
+          <input type="file" id="file" accept="image/*">
+        </label>
+        <button id="btn-paste" class="ghost">Scrivi gli ingredienti</button>
+      </div>
+      <div id="paste-box" hidden>
+        <label for="paste-text" class="small">Incolla o scrivi qui la lista degli ingredienti</label>
+        <textarea id="paste-text" rows="5" placeholder="Ingredienti: farina di frumento, zucchero, latte…"></textarea>
+        <button id="btn-paste-go" class="primary">Controlla</button>
+      </div>
+    </div>
+
+    <div id="progress" hidden>
+      <p id="progress-text">Sto leggendo l'etichetta…</p>
+      <div class="bar"><span id="progress-bar"></span></div>
+    </div>
+
+    <div id="result" hidden></div>
+  </section>
+
+  <!-- ===================== PROFILO ===================== -->
+  <section id="view-profile" role="tabpanel" aria-labelledby="tab-profile" hidden>
+    <p class="lead">Regola quanto sei sensibile. Sotto il 25% l'intolleranza viene ignorata; tra il 25% e il 50% valgono le regole blande; sopra il 50% le regole strette.</p>
+
+    <div id="thermos"></div>
+
+    <label class="check">
+      <input type="checkbox" id="celiachia">
+      <span>Celiachia diagnosticata (il glutine vale sempre come “stretto”)</span>
+    </label>
+
+    <details class="box">
+      <summary>Salva o trasferisci il profilo</summary>
+      <p class="small">Il profilo è salvato solo su questo telefono. Per spostarlo su un altro dispositivo, copia questo testo e incollalo lì.</p>
+      <textarea id="profile-json" rows="3" spellcheck="false"></textarea>
+      <div class="actions">
+        <button id="btn-copy" class="secondary">Copia</button>
+        <button id="btn-import" class="secondary">Importa</button>
+      </div>
+      <p id="profile-msg" class="small" role="status"></p>
+    </details>
+
+    <details class="box">
+      <summary>Come ragionano i bollini</summary>
+      <ul class="small rules">
+        <li><b>Verde:</b> non ho trovato ingredienti problematici per il tuo profilo.</li>
+        <li><b>Giallo:</b> c'è qualcosa da valutare (ingrediente dubbio, non classificato o che dipende dalla tua tolleranza).</li>
+        <li><b>Rosso:</b> contiene ingredienti da evitare secondo il tuo profilo.</li>
+        <li>Il bollino generale è il peggiore tra quelli delle tue intolleranze.</li>
+        <li>Le etichette non dicono quanto fruttosio o lattosio c'è: il verde non vuol dire “sicuro”, solo “non ho trovato problemi”.</li>
+      </ul>
+    </details>
+  </section>
+</main>
+
+<footer class="foot">
+  <p>Strumento di supporto, non sostituisce il parere di un medico o di un dietista. Leggi sempre l'etichetta sulla confezione.</p>
+</footer>
+
+<canvas id="work" hidden></canvas>
+<script src="vendor/tesseract.min.js"></script>
+<script src="rules.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

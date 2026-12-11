@@ -1,0 +1,368 @@
+/* Check Intolleranza - interfaccia, fotocamera e lettura OCR */
+(function () {
+  'use strict';
+
+  var $ = function (id) { return document.getElementById(id); };
+  var STORE_KEY = 'ci.profile.v1';
+  var INTOLS = [
+    { key: 'fruttosio', name: 'Fruttosio' },
+    { key: 'lattosio', name: 'Lattosio' },
+    { key: 'glutine', name: 'Glutine' }
+  ];
+  var LEVEL_TXT = { off: 'Ignorata', mild: 'Regole blande', strict: 'Regole strette' };
+
+  /* ---------- profilo ---------- */
+  var profile = { fruttosio: 0, lattosio: 0, glutine: 0, celiachia: false };
+  var hadSaved = false;
+
+  function loadProfile() {
+    try {
+      var raw = localStorage.getItem(STORE_KEY);
+      if (raw) { applyProfile(JSON.parse(raw)); hadSaved = true; }
+    } catch (e) { /* senza storage: si parte da zero */ }
+  }
+  function applyProfile(p) {
+    INTOLS.forEach(function (i) {
+      var v = Number(p && p[i.key]);
+      profile[i.key] = isFinite(v) ? Math.max(0, Math.min(100, Math.round(v / 5) * 5)) : 0;
+    });
+    profile.celiachia = !!(p && p.celiachia);
+  }
+  function saveProfile() {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(profile)); hadSaved = true; } catch (e) { /* ignora */ }
+    $('profile-json').value = JSON.stringify(profile);
+  }
+
+  function buildThermos() {
+    var host = $('thermos');
+    host.textContent = '';
+    INTOLS.forEach(function (i) {
+      var box = document.createElement('div'); box.className = 'thermo';
+      var row = document.createElement('div'); row.className = 'row';
+      var h = document.createElement('h2'); h.textContent = i.name;
+      var val = document.createElement('span'); val.className = 'val'; val.id = 'val-' + i.key;
+      row.appendChild(h); row.appendChild(val);
+      var lvl = document.createElement('span'); lvl.id = 'lvl-' + i.key;
+      var rng = document.createElement('input');
+      rng.type = 'range'; rng.min = 0; rng.max = 100; rng.step = 5; rng.id = 'rng-' + i.key;
+      rng.setAttribute('aria-label', 'Livello di intolleranza al ' + i.key.toLowerCase());
+      var scale = document.createElement('div'); scale.className = 'scale';
+      ['ignorata', 'blanda', 'stretta'].forEach(function (t) { var s = document.createElement('span'); s.textContent = t; scale.appendChild(s); });
+      box.appendChild(row); box.appendChild(lvl); box.appendChild(rng); box.appendChild(scale);
+      host.appendChild(box);
+      rng.addEventListener('input', function () {
+        profile[i.key] = Number(rng.value); refreshThermos(); saveProfile(); onProfileChanged();
+      });
+    });
+  }
+  function refreshThermos() {
+    INTOLS.forEach(function (i) {
+      $('rng-' + i.key).value = profile[i.key];
+      $('val-' + i.key).textContent = profile[i.key] + '%';
+      var level = Rules.levelOf(profile[i.key]);
+      var forced = i.key === 'glutine' && profile.celiachia;
+      var el = $('lvl-' + i.key);
+      el.textContent = forced ? 'Regole strette (celiachia)' : LEVEL_TXT[level];
+      el.className = 'lvl ' + (forced ? 'strict' : level);
+    });
+    $('celiachia').checked = profile.celiachia;
+  }
+  function onProfileChanged() { if (lastText !== null) showResult(lastText); }
+
+  /* ---------- schede ---------- */
+  function showTab(name) {
+    var scan = name === 'scan';
+    $('view-scan').hidden = !scan; $('view-profile').hidden = scan;
+    $('tab-scan').setAttribute('aria-selected', String(scan));
+    $('tab-profile').setAttribute('aria-selected', String(!scan));
+    if (!scan) stopCamera();
+    window.scrollTo(0, 0);
+  }
+
+  /* ---------- fotocamera ---------- */
+  var stream = null, loopTimer = null, busy = false;
+  var prevSmall = null, stillSince = 0, lastCaptureAt = 0;
+  var HOLD_MS = 1100, MOTION_MAX = 7, SHARP_MIN = 30;
+
+  function setStatus(t) { $('status').textContent = t; }
+
+  function startCamera() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      setStatus('Questo browser non permette di usare la fotocamera qui. Usa “Scegli una foto”.'); return;
+    }
+    setStatus('Chiedo l\'accesso alla fotocamera…');
+    navigator.mediaDevices.getUserMedia({
+      audio: false,
+      video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }
+    }).then(function (s) {
+      stream = s;
+      var v = $('video'); v.srcObject = s;
+      var p = v.play(); if (p && p.catch) p.catch(function () {});
+      $('viewfinder').className = 'viewfinder live';
+      $('btn-start').hidden = true; $('btn-shot').hidden = false; $('btn-stop').hidden = false;
+      prevSmall = null; stillSince = 0;
+      setStatus('Inquadra la lista degli ingredienti e tieni fermo il telefono.');
+      loopTimer = setInterval(watch, 160);
+    }).catch(function (err) {
+      var denied = err && (err.name === 'NotAllowedError' || err.name === 'SecurityError');
+      setStatus(denied
+        ? 'Accesso alla fotocamera negato. Abilitalo nelle impostazioni di Safari per questo sito, oppure usa “Scegli una foto”.'
+        : 'Non riesco ad aprire la fotocamera (' + (err && err.name || 'errore') + '). Usa “Scegli una foto”.');
+    });
+  }
+  function stopCamera() {
+    if (loopTimer) { clearInterval(loopTimer); loopTimer = null; }
+    if (stream) { stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; }
+    var v = $('video'); v.srcObject = null;
+    $('viewfinder').className = 'viewfinder';
+    $('btn-start').hidden = false; $('btn-shot').hidden = true; $('btn-stop').hidden = true;
+    $('hold').className = 'hold'; $('hold-bar').style.width = '0';
+  }
+
+  var small = document.createElement('canvas'); small.width = 80; small.height = 60;
+  var sctx = small.getContext('2d', { willReadFrequently: true });
+  var mid = document.createElement('canvas'); mid.width = 320; mid.height = 240;
+  var mctx = mid.getContext('2d', { willReadFrequently: true });
+
+  function sharpness() { // varianza del laplaciano sulla parte centrale
+    var vid = $('video');
+    mctx.drawImage(vid, 0, 0, mid.width, mid.height);
+    var d = mctx.getImageData(40, 30, 240, 180).data, w = 240, h = 180;
+    var g = new Float32Array(w * h), i;
+    for (i = 0; i < w * h; i++) g[i] = d[i * 4] * 0.299 + d[i * 4 + 1] * 0.587 + d[i * 4 + 2] * 0.114;
+    var sum = 0, sum2 = 0, n = 0, x, y, lap;
+    for (y = 1; y < h - 1; y++) for (x = 1; x < w - 1; x++) {
+      lap = 4 * g[y * w + x] - g[y * w + x - 1] - g[y * w + x + 1] - g[(y - 1) * w + x] - g[(y + 1) * w + x];
+      sum += lap; sum2 += lap * lap; n++;
+    }
+    var mean = sum / n; return sum2 / n - mean * mean;
+  }
+
+  function watch() {
+    var vid = $('video');
+    if (busy || !stream || vid.readyState < 2 || !vid.videoWidth) return;
+    sctx.drawImage(vid, 0, 0, small.width, small.height);
+    var d = sctx.getImageData(0, 0, small.width, small.height).data;
+    var cur = new Uint8Array(small.width * small.height), i;
+    for (i = 0; i < cur.length; i++) cur[i] = (d[i * 4] * 0.299 + d[i * 4 + 1] * 0.587 + d[i * 4 + 2] * 0.114) | 0;
+    var motion = 99;
+    if (prevSmall) { var s = 0; for (i = 0; i < cur.length; i++) s += Math.abs(cur[i] - prevSmall[i]); motion = s / cur.length; }
+    prevSmall = cur;
+    var now = Date.now();
+    var still = motion < MOTION_MAX;
+    if (!still || now - lastCaptureAt < 2500) { stillSince = 0; setHold(0); return; }
+    if (!stillSince) stillSince = now;
+    var sharp = sharpness();
+    if (sharp < SHARP_MIN) { stillSince = now; setHold(0); setStatus('Avvicinati o aspetta che si metta a fuoco…'); return; }
+    var p = Math.min(1, (now - stillSince) / HOLD_MS);
+    setHold(p);
+    setStatus('Tieni fermo…');
+    if (p >= 1) { stillSince = 0; setHold(0); capture(); }
+  }
+  function setHold(p) {
+    $('hold').className = 'hold' + (p > 0 ? ' on' : '');
+    $('hold-bar').style.width = Math.round(p * 100) + '%';
+  }
+
+  /* ---------- acquisizione e pre-elaborazione ---------- */
+  var work = $('work');
+  function prepare(src, w, h) {
+    var max = 2000, k = Math.min(1, max / Math.max(w, h));
+    work.width = Math.round(w * k); work.height = Math.round(h * k);
+    var c = work.getContext('2d', { willReadFrequently: true });
+    c.drawImage(src, 0, 0, work.width, work.height);
+    var img = c.getImageData(0, 0, work.width, work.height), d = img.data, n = d.length / 4, i;
+    var hist = new Uint32Array(256);
+    for (i = 0; i < n; i++) { var g = (d[i * 4] * 0.299 + d[i * 4 + 1] * 0.587 + d[i * 4 + 2] * 0.114) | 0; d[i * 4] = g; hist[g]++; }
+    var lo = 0, hi = 255, acc = 0;
+    for (i = 0; i < 256; i++) { acc += hist[i]; if (acc > n * 0.02) { lo = i; break; } }
+    acc = 0;
+    for (i = 255; i >= 0; i--) { acc += hist[i]; if (acc > n * 0.02) { hi = i; break; } }
+    var span = Math.max(40, hi - lo);
+    for (i = 0; i < n; i++) {
+      var v = Math.max(0, Math.min(255, ((d[i * 4] - lo) * 255) / span));
+      d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = v; d[i * 4 + 3] = 255;
+    }
+    c.putImageData(img, 0, 0);
+    return work;
+  }
+  function capture() {
+    var v = $('video');
+    if (!v.videoWidth) return;
+    $('viewfinder').className = 'viewfinder live frozen';
+    var cv = prepare(v, v.videoWidth, v.videoHeight);
+    lastCaptureAt = Date.now();
+    readImage(cv);
+  }
+
+  /* ---------- OCR ---------- */
+  var workerPromise = null;
+  function base(p) { return new URL(p, location.href).href; }
+  function getWorker() {
+    if (workerPromise) return workerPromise;
+    workerPromise = Tesseract.createWorker('ita', 1, {
+      workerPath: base('vendor/worker.min.js'),
+      corePath: base('vendor/'),
+      langPath: base('vendor/lang'),
+      logger: function (m) {
+        if (!m) return;
+        if (m.status === 'recognizing text') { setProgress(0.15 + 0.85 * (m.progress || 0), 'Sto leggendo l\'etichetta…'); }
+        else if (/load|init/.test(m.status || '')) { setProgress(0.05 + 0.1 * (m.progress || 0), 'Preparo il lettore (la prima volta ci mette un po\')…'); }
+      }
+    });
+    workerPromise.catch(function () { workerPromise = null; });
+    return workerPromise;
+  }
+  function setProgress(p, text) {
+    $('progress-bar').style.width = Math.round(Math.max(0, Math.min(1, p)) * 100) + '%';
+    if (text) $('progress-text').textContent = text;
+  }
+
+  function readImage(canvas) {
+    if (busy) return;
+    busy = true;
+    $('scan-input').hidden = true; $('result').hidden = true; $('progress').hidden = false;
+    setProgress(0.02, 'Preparo il lettore…');
+    getWorker().then(function (w) { return w.recognize(canvas); })
+      .then(function (res) {
+        busy = false; $('progress').hidden = true;
+        showResult((res && res.data && res.data.text) || '');
+      })
+      .catch(function (err) {
+        busy = false; $('progress').hidden = true; $('scan-input').hidden = false;
+        $('viewfinder').className = stream ? 'viewfinder live' : 'viewfinder';
+        setStatus('La lettura non è riuscita (' + (err && (err.message || err)) + '). Riprova o usa “Scrivi gli ingredienti”.');
+      });
+  }
+
+  function readFile(file) {
+    if (!file) return;
+    var url = URL.createObjectURL(file), img = new Image();
+    img.onload = function () {
+      var cv = prepare(img, img.naturalWidth, img.naturalHeight);
+      URL.revokeObjectURL(url);
+      readImage(cv);
+    };
+    img.onerror = function () { URL.revokeObjectURL(url); setStatus('Non riesco ad aprire questa immagine.'); };
+    img.src = url;
+  }
+
+  /* ---------- risultato ---------- */
+  var lastText = null;
+  var VERDICT = {
+    G: { sym: '✓', title: 'Verde', sub: 'Non ho trovato ingredienti problematici per il tuo profilo.' },
+    Y: { sym: '!', title: 'Giallo: da valutare', sub: 'C\'è qualcosa che dipende dalla tua tolleranza o che non riesco a classificare.' },
+    R: { sym: '✕', title: 'Rosso: da evitare', sub: 'Contiene ingredienti problematici per il tuo profilo.' },
+    N: { sym: '–', title: 'Nessuna intolleranza attiva', sub: 'Alza almeno un termometro oltre il 25% nella scheda Profilo.' },
+    U: { sym: '?', title: 'Non riesco a leggere', sub: 'Riprova con più luce, avvicinati e inquadra la lista degli ingredienti. Puoi anche correggere il testo qui sotto.' }
+  };
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+
+  function showResult(text) {
+    lastText = text;
+    stopCamera();
+    $('scan-input').hidden = true; $('progress').hidden = true;
+    var res = Rules.analyze(text, profile);
+    var host = $('result'); host.textContent = '';
+    host.hidden = false;
+
+    var v = VERDICT[res.overall];
+    var verdict = el('div', 'verdict v-' + res.overall);
+    verdict.appendChild(el('div', 'dot', v.sym));
+    var vt = el('div'); vt.appendChild(el('h2', null, v.title)); vt.appendChild(el('p', null, v.sub));
+    verdict.appendChild(vt); host.appendChild(verdict);
+
+    if (res.alerts.indexOf('sorbitolo') >= 0) host.appendChild(el('div', 'alert', '⚠ Contiene sorbitolo (E420) come ingrediente a parte.'));
+
+    res.active.forEach(function (key) {
+      var b = res.byIntol[key], name = INTOLS.filter(function (i) { return i.key === key; })[0].name;
+      var card = el('div', 'card');
+      var h = el('h3'); h.appendChild(el('span', 'pill ' + b.color)); h.appendChild(document.createTextNode(name));
+      h.appendChild(el('span', 'lv', (key === 'glutine' && profile.celiachia) ? 'celiachia' : LEVEL_TXT[b.level].toLowerCase()));
+      card.appendChild(h);
+      if (!b.items.length) card.appendChild(el('p', 'ok', res.overall === 'U' ? 'Nessun dato letto.' : 'Nessun ingrediente problematico trovato.'));
+      else {
+        var ul = el('ul');
+        b.items.sort(function (a, c) { return (c.color === 'R') - (a.color === 'R') || a.pos - c.pos; }).forEach(function (it) {
+          var li = el('li');
+          var head = (it.color === 'R' ? 'Rosso' : 'Giallo') + ' — ' + it.ingredient + (it.pos ? ' (ingrediente n. ' + it.pos + ')' : '');
+          li.appendChild(el('b', null, head)); li.appendChild(el('span', null, it.reason));
+          ul.appendChild(li);
+        });
+        card.appendChild(ul);
+      }
+      host.appendChild(card);
+    });
+
+    if (res.ingredients.length) {
+      var ic = el('div', 'card'); ic.appendChild(el('h3', null, 'Ingredienti letti'));
+      var chips = el('div', 'chips');
+      res.ingredients.forEach(function (g) {
+        var c = el('span', 'chip ' + g.color); c.appendChild(el('i', null, g.pos + '.')); c.appendChild(document.createTextNode(g.text)); chips.appendChild(c);
+      });
+      ic.appendChild(chips);
+      ic.appendChild(el('p', 'small', 'I colori mostrano il peggiore tra le tue intolleranze. L\'ordine è quello dell\'etichetta: più un ingrediente è in alto, più ce n\'è.'));
+      host.appendChild(ic);
+    }
+    if (res.notes.length) {
+      var nc = el('div', 'card'); var nl = el('ul', 'notes');
+      res.notes.forEach(function (n) { nl.appendChild(el('li', null, n)); });
+      nc.appendChild(nl); host.appendChild(nc);
+    }
+
+    var det = el('details', 'box'); det.open = res.overall === 'U';
+    det.appendChild(el('summary', null, 'Testo letto (puoi correggerlo)'));
+    var ta = el('textarea'); ta.rows = 7; ta.value = text; ta.id = 'edit-text'; ta.spellcheck = false;
+    det.appendChild(ta);
+    var b2 = el('button', 'secondary', 'Ricalcola'); b2.addEventListener('click', function () { showResult(ta.value); });
+    det.appendChild(b2); host.appendChild(det);
+
+    var again = el('div', 'actions'); var nb = el('button', 'primary', 'Nuova scansione');
+    nb.addEventListener('click', newScan); again.appendChild(nb); host.appendChild(again);
+    window.scrollTo(0, 0);
+  }
+
+  function newScan() {
+    lastText = null;
+    $('result').hidden = true; $('result').textContent = '';
+    $('scan-input').hidden = false; $('paste-box').hidden = true;
+    $('viewfinder').className = 'viewfinder';
+    setStatus('Premi “Avvia fotocamera” e inquadra la lista ingredienti.');
+    window.scrollTo(0, 0);
+  }
+
+  /* ---------- eventi ---------- */
+  function init() {
+    loadProfile(); buildThermos(); refreshThermos();
+    $('profile-json').value = JSON.stringify(profile);
+
+    $('tab-scan').addEventListener('click', function () { showTab('scan'); });
+    $('tab-profile').addEventListener('click', function () { showTab('profile'); });
+    $('btn-start').addEventListener('click', startCamera);
+    $('btn-stop').addEventListener('click', function () { stopCamera(); setStatus('Fotocamera spenta.'); });
+    $('btn-shot').addEventListener('click', function () { if (!busy) capture(); });
+    $('file').addEventListener('change', function (e) { var f = e.target.files && e.target.files[0]; e.target.value = ''; readFile(f); });
+    $('btn-paste').addEventListener('click', function () { $('paste-box').hidden = !$('paste-box').hidden; });
+    $('btn-paste-go').addEventListener('click', function () { showResult($('paste-text').value); });
+    $('celiachia').addEventListener('change', function (e) { profile.celiachia = e.target.checked; refreshThermos(); saveProfile(); onProfileChanged(); });
+
+    $('btn-copy').addEventListener('click', function () {
+      var ta = $('profile-json');
+      var done = function () { $('profile-msg').textContent = 'Copiato.'; };
+      try { navigator.clipboard.writeText(ta.value).then(done, function () { ta.select(); document.execCommand('copy'); done(); }); }
+      catch (e) { ta.select(); try { document.execCommand('copy'); done(); } catch (e2) { $('profile-msg').textContent = 'Seleziona e copia il testo a mano.'; } }
+    });
+    $('btn-import').addEventListener('click', function () {
+      try { applyProfile(JSON.parse($('profile-json').value)); refreshThermos(); saveProfile(); onProfileChanged(); $('profile-msg').textContent = 'Profilo importato.'; }
+      catch (e) { $('profile-msg').textContent = 'Il testo non è un profilo valido.'; }
+    });
+
+    document.addEventListener('visibilitychange', function () { if (document.hidden) stopCamera(); });
+    if (!hadSaved) showTab('profile');
+
+    if ('serviceWorker' in navigator && location.protocol === 'https:') {
+      navigator.serviceWorker.register('sw.js').catch(function () {});
+    }
+  }
+  init();
+})();
