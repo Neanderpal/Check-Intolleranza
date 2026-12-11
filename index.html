@@ -28,28 +28,10 @@
   <!-- ===================== SCANSIONE ===================== -->
   <section id="view-scan" role="tabpanel" aria-labelledby="tab-scan">
     <div id="scan-input">
-      <div class="viewfinder" id="viewfinder">
-        <video id="video" playsinline muted autoplay></video>
-        <div class="guide" aria-hidden="true"></div>
-        <div class="hold" id="hold" aria-hidden="true"><span id="hold-bar"></span></div>
-        <div class="vf-empty" id="vf-empty">
-          <p>Inquadra la lista degli ingredienti sulla confezione.</p>
-        </div>
-      </div>
-      <p id="status" class="status" role="status" aria-live="polite">Premi “Avvia fotocamera” e inquadra la lista ingredienti. Tieni fermo il telefono: la lettura parte da sola.</p>
-      <p id="diag" class="diag" aria-hidden="true"></p>
-      <div class="guide-ctl">
-        <label>Larghezza del riquadro <output id="gw-out"></output>
-          <input type="range" id="gw" min="30" max="100" step="5"></label>
-        <label>Altezza del riquadro <output id="gh-out"></output>
-          <input type="range" id="gh" min="15" max="90" step="5"></label>
-        <p class="small">Stringi il riquadro attorno alla sola lista degli ingredienti: così il lettore ignora il resto.</p>
-      </div>
-      <div class="actions">
-        <button id="btn-start" class="primary">Avvia fotocamera</button>
-        <button id="btn-shot" class="primary" hidden>Scatta ora</button>
-        <button id="btn-stop" class="ghost" hidden>Spegni</button>
-      </div>
+      <p class="lead">Fotografa la lista degli ingredienti da vicino, con buona luce e il testo ben a fuoco.</p>
+      <label class="filebtn bigcam">&#128247; Fotografa l'etichetta
+        <input type="file" id="file-cam" accept="image/*" capture="environment">
+      </label>
       <div class="alt">
         <label class="filebtn">Scegli una foto
           <input type="file" id="file" accept="image/*">
@@ -58,9 +40,36 @@
       </div>
       <div id="paste-box" hidden>
         <label for="paste-text" class="small">Incolla o scrivi qui la lista degli ingredienti</label>
-        <textarea id="paste-text" rows="5" placeholder="Ingredienti: farina di frumento, zucchero, latte…"></textarea>
+        <textarea id="paste-text" rows="5" placeholder="Ingredienti: farina de trigo, azúcar, leche…"></textarea>
         <button id="btn-paste-go" class="primary">Controlla</button>
       </div>
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+
+      <details class="box" id="live-box">
+        <summary>Mirino in diretta (sperimentale)</summary>
+        <p class="small">Usa la fotocamera dentro la pagina: comoda ma meno nitida della fotocamera del telefono.</p>
+        <div class="viewfinder" id="viewfinder">
+          <video id="video" playsinline muted autoplay></video>
+          <div class="guide" aria-hidden="true"></div>
+          <div class="hold" id="hold" aria-hidden="true"><span id="hold-bar"></span></div>
+          <div class="vf-empty" id="vf-empty">
+            <p>Inquadra la lista degli ingredienti sulla confezione.</p>
+          </div>
+        </div>
+        <p id="diag" class="diag" aria-hidden="true"></p>
+        <div class="guide-ctl">
+          <label>Larghezza del riquadro <output id="gw-out"></output>
+            <input type="range" id="gw" min="30" max="100" step="5"></label>
+          <label>Altezza del riquadro <output id="gh-out"></output>
+            <input type="range" id="gh" min="15" max="90" step="5"></label>
+          <p class="small">Stringi il riquadro attorno alla sola lista degli ingredienti.</p>
+        </div>
+        <div class="actions">
+          <button id="btn-start" class="primary">Avvia fotocamera</button>
+          <button id="btn-shot" class="primary" hidden>Scatta ora</button>
+          <button id="btn-stop" class="ghost" hidden>Spegni</button>
+        </div>
+      </details>
     </div>
 
     <div id="progress" hidden>

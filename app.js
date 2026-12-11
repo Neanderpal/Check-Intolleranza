@@ -371,7 +371,7 @@
     $('result').hidden = true; $('result').textContent = '';
     $('scan-input').hidden = false; $('paste-box').hidden = true;
     $('viewfinder').className = 'viewfinder';
-    setStatus('Premi “Avvia fotocamera” e inquadra la lista ingredienti.');
+    setStatus('');
     window.scrollTo(0, 0);
   }
 
@@ -385,7 +385,10 @@
     $('btn-start').addEventListener('click', startCamera);
     $('btn-stop').addEventListener('click', function () { stopCamera(); setStatus('Fotocamera spenta.'); });
     $('btn-shot').addEventListener('click', function () { if (!busy) capture(); });
-    $('file').addEventListener('change', function (e) { var f = e.target.files && e.target.files[0]; e.target.value = ''; readFile(f); });
+    function onFile(e) { var f = e.target.files && e.target.files[0]; e.target.value = ''; readFile(f); }
+    $('file').addEventListener('change', onFile);
+    $('file-cam').addEventListener('change', onFile);
+    $('live-box').addEventListener('toggle', function () { if (!this.open) { stopCamera(); setStatus(''); } });
     $('btn-paste').addEventListener('click', function () { $('paste-box').hidden = !$('paste-box').hidden; });
     $('btn-paste-go').addEventListener('click', function () { showResult($('paste-text').value); });
     $('celiachia').addEventListener('change', function (e) { profile.celiachia = e.target.checked; refreshThermos(); saveProfile(); onProfileChanged(); });

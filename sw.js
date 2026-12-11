@@ -1,5 +1,5 @@
 /* Service worker: tiene in memoria l'app per usarla anche senza rete */
-var CACHE = 'check-intolleranza-v3';
+var CACHE = 'check-intolleranza-v4';
 var SHELL = [
   './', 'index.html', 'style.css', 'app.js', 'rules.js', 'layout.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
