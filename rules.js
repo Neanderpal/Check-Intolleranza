@@ -1,5 +1,5 @@
 /*
- * Check Intolleranza - motore di regole
+ * Check Intolleranza - motore di regole (italiano + spagnolo)
  * Legge il testo di un'etichetta, separa gli ingredienti e assegna un colore
  * (G verde, Y giallo, R rosso) per fruttosio, lattosio e glutine,
  * secondo il livello scelto dall'utente (off / mild / strict).
@@ -16,7 +16,7 @@
   function worst(a, b) { return RANK[a] >= RANK[b] ? a : b; }
 
   /* ---------- normalizzazione ---------- */
-  function fold(s) { // minuscolo, senza accenti, stessa lunghezza dell'originale (NFC)
+  function fold(s) { // minuscolo, senza accenti (ñ -> n), stessa lunghezza dell'originale (NFC)
     return String(s).normalize('NFC').toLowerCase()
       .normalize('NFD').replace(/[̀-ͯ]/g, '')
       .replace(/[’‘`´]/g, "'");
@@ -49,8 +49,8 @@
     cereali: 'Cereali e tuberi', latticini: 'Latticini', proteine: 'Proteine animali',
     altro: 'Condimenti', spezie: 'Spezie', dolc: 'Dolcificante'
   };
-  // tabella "alimenti ricchi in fruttosio": colonna 1 verde; stretto: tutto il resto rosso;
-  // blando: colonna 2 gialla, colonne 3-4 rosse
+  // tabella "alimentos ricos en fructosa": colonna 1 verde; stretto: tutto il resto rosso;
+  // blando: colonna 2 gialla, colonne 3-4 rosse. Le espressioni sono in italiano | spagnolo.
   function tab(cat, col, re, opts) {
     var strict = col === 1 ? 'G' : 'R';
     var mild = col === 1 ? 'G' : (col === 2 ? 'Y' : 'R');
@@ -60,204 +60,203 @@
   }
   // spezie: profilo morbido (un livello piu' verde della tabella)
   function spice(col, re) {
-    var strict = col === 2 ? 'Y' : 'Y';
+    var strict = 'Y';
     var mild = col === 2 ? 'G' : 'Y';
     return R('fr-spezie-' + col + '-' + re.slice(0, 14), 'fruttosio', re, strict, mild,
       'Spezie: ' + COL_TXT[col] + ' (valutazione morbida per le spezie)', {});
   }
 
   var FRUCT = [
-    /* ----- FRUTTA ----- */
-    tab('frutta', 1, 'avocado'),
-    tab('frutta', 1, 'albicocc(?:a|he)'),
-    tab('frutta', 1, 'mirtill[oi]'),
-    tab('frutta', 1, 'cocco'),
-    tab('frutta', 1, 'limon[ei]|lime'),
-    tab('frutta', 2, 'prugn[ae]|susin[ae]'),
-    tab('frutta', 2, 'fragol[ae]'),
-    tab('frutta', 2, 'mandarin[oi]|clementin[ae]'),
-    tab('frutta', 2, 'pesc(?:a|he)'),
-    tab('frutta', 2, 'aranc(?:ia|e)'),
-    tab('frutta', 2, 'nettarin[ae]'),
-    tab('frutta', 2, 'ananas'),
-    tab('frutta', 2, 'pompelm[oi]|pomelo'),
-    tab('frutta', 2, 'angur(?:ia|ie)|cocomer[oi]'),
-    tab('frutta', 2, 'melon[ei]'),
-    tab('frutta', 3, 'ribes|uva spina|uvaspina'),
-    tab('frutta', 3, 'lampon[ei]'),
-    tab('frutta', 3, 'papaya'),
-    tab('frutta', 3, 'mango|manghi'),
-    tab('frutta', 3, 'mor[ae]|gels[oi]'),
-    tab('frutta', 3, 'banan[ae]'),
-    tab('frutta', 3, 'kiwi'),
-    tab('frutta', 4, 'cherimoya|anona'),
-    tab('frutta', 4, 'cachi|kaki|diospir[oi]'),
-    tab('frutta', 4, 'melagran[ae]'),
-    tab('frutta', 4, 'ciliegi(?:a|e)|amarena|amarene'),
-    tab('frutta', 4, 'mel[ae]'),
-    tab('frutta', 4, 'cotogn[ae]'),
-    tab('frutta', 4, 'per[ae]'),
-    tab('frutta', 4, 'dattero|datteri'),
-    tab('frutta', 4, 'uva|uvett[ae]|uva passa|uva sultanina|sultanin[ae]'),
-    tab('frutta', 4, 'albicocc(?:a|he) (?:second?[ae]|secch[ei]|essiccat[ae])'),
-    tab('frutta', 4, '(?:ananas|pesc(?:a|he)|frutta|albicocc(?:a|he)) (?:in )?(?:sciroppat[ae]|sciroppo|almibar)'),
-    tab('frutta', 4, 'litchi|lychee'),
+    /* ----- FRUTTA / FRUTA ----- */
+    tab('frutta', 1, 'avocado|aguacates?'),
+    tab('frutta', 1, 'albicocc(?:a|he)|albaricoques?'),
+    tab('frutta', 1, 'mirtill[oi]|arandanos?'),
+    tab('frutta', 1, 'cocco|coco'),
+    tab('frutta', 1, 'limon[ei]|limon(?:es)?|lime|limas?'),
+    tab('frutta', 2, 'prugn[ae]|susin[ae]|ciruelas?'),
+    tab('frutta', 2, 'fragol[ae]|fresas?|fresones?'),
+    tab('frutta', 2, 'mandarin[oi]|clementin[ae]|mandarinas?|clementinas?'),
+    tab('frutta', 2, 'pesc(?:a|he)|melocoton(?:es)?'),
+    tab('frutta', 2, 'aranc(?:ia|e)|naranjas?'),
+    tab('frutta', 2, 'nettarin[ae]|nectarinas?'),
+    tab('frutta', 2, 'ananas|pinas?'),
+    tab('frutta', 2, 'pompelm[oi]|pomelos?'),
+    tab('frutta', 2, 'angur(?:ia|ie)|cocomer[oi]|sandias?'),
+    tab('frutta', 2, 'melon(?:e|i|es)?'),
+    tab('frutta', 3, 'ribes|uva spina|uvaspina|grosellas?'),
+    tab('frutta', 3, 'lampon[ei]|frambuesas?'),
+    tab('frutta', 3, 'papayas?'),
+    tab('frutta', 3, 'mango|manghi|mangos?'),
+    tab('frutta', 3, 'mor[ae]s?|gels[oi]'),
+    tab('frutta', 3, 'banan[ae]s?|platanos?|bananos?'),
+    tab('frutta', 3, 'kiwis?'),
+    tab('frutta', 4, 'cherimoya|anona|chirimoyas?'),
+    tab('frutta', 4, 'cachi|kaki|diospir[oi]|caquis?'),
+    tab('frutta', 4, 'melagran[ae]|granadas?'),
+    tab('frutta', 4, 'ciliegi(?:a|e)|amarena|amarene|cerezas?|guindas?'),
+    tab('frutta', 4, 'mel[ae]|manzanas?'),
+    tab('frutta', 4, 'cotogn[ae]|membrillos?'),
+    tab('frutta', 4, 'per[ae]s?'),
+    tab('frutta', 4, 'dattero|datteri|datil(?:es)?'),
+    tab('frutta', 4, 'uvas?|uvett[ae]|uva passa|uva sultanina|sultanin[ae]|pasas(?: de uva)?|pasa'),
+    tab('frutta', 4, 'orejones?|albicocc(?:a|he) (?:second?[ae]|secch[ei]|essiccat[ae])'),
+    tab('frutta', 4, '(?:ananas|pinas?|pesc(?:a|he)|melocoton(?:es)?|frutta|fruta|albicocc(?:a|he)) (?:in |en |y melocoton en )?(?:sciroppat[ae]|sciroppo|almibar)'),
+    tab('frutta', 4, 'litchi|lychee|lichis?'),
     // frutta non specificata: non e' in tabella -> giallo
-    R('fr-frutta-generica', 'fruttosio', 'frutta|frutti|frutti di bosco|agrumi', 'Y', 'Y',
+    R('fr-frutta-generica', 'fruttosio', 'frutta|frutti|frutti di bosco|agrumi|frutas?|frutos rojos|frutos del bosque|citricos', 'Y', 'Y',
       'Frutta non specificata: non posso classificarla nella tabella', { produce: true }),
 
     /* ----- VERDURA ----- */
-    tab('verdura', 1, 'bietol[ae]|acelg[ae]'),
-    tab('verdura', 1, 'sedano'),
-    tab('verdura', 1, 'carciof[io]'),
-    tab('verdura', 1, 'agli?o|agli'),
-    tab('verdura', 1, 'broccol[io]'),
-    tab('verdura', 1, 'cavolini di bruxelles|cavolo di bruxelles'),
-    tab('verdura', 1, 'cavolfior[ei]'),
-    tab('verdura', 1, 'cavolo cinese|pak ?choi|pak ?choy'),
-    tab('verdura', 1, 'champignon|funghi champignon'),
-    tab('verdura', 1, 'asparag[io]'),
-    tab('verdura', 1, 'indivia(?: belga)?|endivia'),
-    tab('verdura', 1, 'scarola'),
-    tab('verdura', 1, 'spinac[ie]'),
-    tab('verdura', 1, 'finocch[io]'),
-    tab('verdura', 1, 'fagiolini|fagiolino'),
-    tab('verdura', 1, 'lattuga|insalata'),
-    tab('verdura', 1, 'mais(?: cotto| dolce)?|granturco'),
-    tab('verdura', 1, 'rucola|ruchetta'),
-    tab('verdura', 2, 'zucca'),
-    tab('verdura', 2, 'zucchin[ae]|zucchin[ie]'),
-    tab('verdura', 2, 'cipoll[ae]'),
-    tab('verdura', 2, 'cipollin[io]|cipollott[oi]'),
-    tab('verdura', 2, 'cetriol[oi]'),
-    tab('verdura', 2, 'porr[oi]'),
-    tab('verdura', 2, 'barbabietol[ae]'),
-    tab('verdura', 2, 'peperon[ei]'),
-    tab('verdura', 2, 'melanzan[ae]'),
-    tab('verdura', 2, 'pomodor[oi]|pomodorin[oi]|datterin[oi]|ciliegin[oi]'),
-    tab('verdura', 2, 'carot[ae]'),
-    tab('verdura', 4, 'cetriolini(?: sott\\w+)?|sottaceti'),
+    tab('verdura', 1, 'bietol[ae]|acelgas?'),
+    tab('verdura', 1, 'sedano|apio'),
+    tab('verdura', 1, 'carciof[io]|alcachofas?'),
+    tab('verdura', 1, 'agli?o|agli|ajos?'),
+    tab('verdura', 1, 'broccol[io]|brocolis?'),
+    tab('verdura', 1, 'cavolini di bruxelles|cavolo di bruxelles|coles? de bruselas|col de bruselas'),
+    tab('verdura', 1, 'cavolfior[ei]|coliflor(?:es)?'),
+    tab('verdura', 1, 'cavolo cinese|pak ?choi|pak ?choy|col china'),
+    tab('verdura', 1, 'champignon|funghi champignon|champinon(?:es)?'),
+    tab('verdura', 1, 'asparag[io]|esparragos?'),
+    tab('verdura', 1, 'indivia(?: belga)?|endivias?'),
+    tab('verdura', 1, 'scarola|escarola'),
+    tab('verdura', 1, 'spinac[ie]|espinacas?'),
+    tab('verdura', 1, 'finocch[io]|hinojos?'),
+    tab('verdura', 1, 'fagiolini|fagiolino|judias? verdes?|habichuelas?'),
+    tab('verdura', 1, 'lattuga|insalata|lechugas?|ensalada'),
+    tab('verdura', 1, 'mais(?: cotto| dolce)?|granturco|maiz(?: cocido| dulce)?'),
+    tab('verdura', 1, 'rucola|ruchetta|rucula'),
+    tab('verdura', 2, 'zucca|calabaza'),
+    tab('verdura', 2, 'zucchin[ae]|zucchin[ie]|calabacin(?:es)?'),
+    tab('verdura', 2, 'cipoll[ae]|cebollas?'),
+    tab('verdura', 2, 'cipollin[io]|cipollott[oi]|cebollinos?|cebolletas?'),
+    tab('verdura', 2, 'cetriol[oi]|pepinos?'),
+    tab('verdura', 2, 'porr[oi]|puerros?'),
+    tab('verdura', 2, 'barbabietol[ae]|remolachas?'),
+    tab('verdura', 2, 'peperon[ei]|pimientos?'),
+    tab('verdura', 2, 'melanzan[ae]|berenjenas?'),
+    tab('verdura', 2, 'pomodor[oi]|pomodorin[oi]|datterin[oi]|ciliegin[oi]|tomates?'),
+    tab('verdura', 2, 'carot[ae]|zanahorias?'),
+    tab('verdura', 4, 'cetriolini(?: sott\\w+)?|sottaceti|pepinillos?(?: en vinagre)?|encurtidos?'),
     // pasta di pomodoro = concentrato: sempre rosso
-    R('fr-pasta-pomodoro', 'fruttosio', 'pasta di pomodoro|doppio concentrato(?: di pomodoro)?|triplo concentrato(?: di pomodoro)?',
+    R('fr-pasta-pomodoro', 'fruttosio', 'pasta di pomodoro|doppio concentrato(?: di pomodoro)?|triplo concentrato(?: di pomodoro)?|pasta de tomate|doble concentrado(?: de tomate)?|triple concentrado(?: de tomate)?',
       'R', 'R', 'Verdura: pomodoro in forma concentrata', {}),
-    // patata e simili rientrano tra i cereali/tuberi (colonna 1)
 
-    /* ----- LEGUMI ----- */
-    tab('legumi', 1, 'arachid[ei]|noccioline americane'),
-    tab('legumi', 1, 'fagiol[io]'),
-    tab('legumi', 1, 'lenticchi[ae]'),
-    tab('legumi', 1, 'cec[ei]'),
-    tab('legumi', 1, 'pisell[io]'),
-    tab('legumi', 1, 'soia(?: texturizzat[ae])?|proteine di soia|farina di soia'),
+    /* ----- LEGUMI / LEGUMBRES ----- */
+    tab('legumi', 1, 'arachid[ei]|noccioline americane|cacahuetes?|cacahuates?'),
+    tab('legumi', 1, 'fagiol[io]|frijoles?|judias?|alubias?'),
+    tab('legumi', 1, 'lenticchi[ae]|lentejas?'),
+    tab('legumi', 1, 'cec[ei]|garbanzos?'),
+    tab('legumi', 1, 'pisell[io]|guisantes?'),
+    tab('legumi', 1, 'soia(?: texturizzat[ae])?|proteine di soia|farina di soia|soja(?: texturizada)?|proteina de soja|harina de soja'),
     tab('legumi', 1, 'tofu'),
     tab('legumi', 1, 'tempeh'),
-    tab('legumi', 2, 'fagioli bianchi|fagioli cannellini|cannellini'),
-    tab('legumi', 2, 'fav[ae]'),
-    tab('legumi', 3, 'fagioli (?:in|con) (?:salsa|scatola)|legumi in scatola con salsa|fagioli in scatola con salsa'),
+    tab('legumi', 2, 'fagioli bianchi|fagioli cannellini|cannellini|judias blancas|alubias blancas'),
+    tab('legumi', 2, 'fav[ae]|habas?'),
+    tab('legumi', 3, 'fagioli (?:in|con) (?:salsa|scatola)|legumi in scatola con salsa|fagioli in scatola con salsa|(?:frijoles|judias|alubias|legumbres) (?:en lata )?con salsa'),
     tab('legumi', 4, 'miso'),
 
-    /* ----- FRUTTA A GUSCIO (tutta in colonna 1) ----- */
-    tab('guscio', 1, 'noc[ei]|mandorl[ae]|nocciol[ae]|pistacch[io]|anacard[io]|pinoli|castagn[ae]|frutta secca|frutta a guscio|noci pecan|noci macadamia|noci brasiliane'),
+    /* ----- FRUTTA A GUSCIO / FRUTOS SECOS (tutta in colonna 1) ----- */
+    tab('guscio', 1, 'noc[ei]|nuez|nueces|mandorl[ae]|almendras?|nocciol[ae]|avellanas?|pistacch[io]|pistachos?|anacard[io]|anacardos?|pinoli|pinones?|castagn[ae]|castanas?|frutta secca|frutta a guscio|frutos secos|noci pecan|noci macadamia|noci brasiliane'),
 
-    /* ----- CEREALI E TUBERI (tutti in colonna 1) ----- */
-    tab('cereali', 1, 'patat[ae]|fecola(?: di patate)?|batata|patate dolci|patata dolce'),
+    /* ----- CEREALI E TUBERI / FARINACEOS (tutti in colonna 1) ----- */
+    tab('cereali', 1, 'patat[ae]|fecola(?: di patate)?|batata|patate dolci|patata dolce|patatas?|boniatos?|batatas?'),
     tab('cereali', 1, 'manioca|yuca|tapioca'),
-    tab('cereali', 1, 'frumento|grano|semola|semolino|farro|spelta|kamut|segale|avena|couscous|cuscus|bulgur'),
-    tab('cereali', 1, 'riso|farina di riso|quinoa|miglio|orzo|malto d\'orzo|grano saraceno'),
-    tab('cereali', 1, 'pane|pangrattato|pane grattugiato|farina|amido|pasta|crusca|polenta|fiocchi di (?:mais|avena|riso)|cereali', { mask: ['pasta di (?:pomodoro|olive|acciughe|mandorl[ae]|nocciol[ae]|peperoncino|zucchero|sesamo|datteri)'] }),
+    tab('cereali', 1, 'frumento|grano|semola|semolino|farro|spelta|kamut|segale|avena|couscous|cuscus|bulgur|trigo|espelta|centeno'),
+    tab('cereali', 1, 'riso|farina di riso|arroz|quinoa|miglio|mijo|orzo|cebada|malto d\'orzo|grano saraceno|trigo sarraceno|alforfon'),
+    tab('cereali', 1, 'pane|pan|pangrattato|pane grattugiato|pan rallado|pan molido|farina|harinas?|amido|almidon(?:es)?|pasta|crusca|salvado|polenta|galletas?|biscott[oi]|fiocchi di (?:mais|avena|riso)|copos de (?:maiz|avena|arroz)|cereali|cereales', { mask: ['pasta (?:di|de) (?:pomodoro|tomate|olive|aceitunas|acciughe|anchoas|mandorl[ae]|almendras?|nocciol[ae]|avellanas?|peperoncino|zucchero|azucar|sesamo|datteri|dátiles|datiles|cacao|cacahuete)'] }),
 
-    /* ----- LATTICINI (colonna 1, senza zuccheri aggiunti) ----- */
-    tab('latticini', 1, 'latte|formagg\\w+|yogurt|yoghurt|burro|panna|ricotta|mozzarella|mascarpone|parmigiano|grana|pecorino|kefir|siero(?: di latte)?|caseina|caseinat\\w+|proteine del latte|lattosio|stracchino|crescenza|robiola|provolone|emmental\\w*|gorgonzola|fontina|asiago|latticini'),
+    /* ----- LATTICINI / LACTEOS (colonna 1, senza zuccheri aggiunti) ----- */
+    tab('latticini', 1, 'latte|formagg\\w+|yogurt|yoghurt|burro|panna|ricotta|mozzarella|mascarpone|parmigiano|grana|pecorino|kefir|siero(?: di latte)?|caseina|caseinat\\w+|proteine del latte|lattosio|stracchino|crescenza|robiola|provolone|emmental\\w*|gorgonzola|fontina|asiago|latticini|leche|quesos?|yogures?|yogur|mantequilla|nata|requeson|parmesano|manchego|suero(?: de leche)?|lactosuero|caseinatos?|proteinas de la leche|lactosa|cuajada|lacteos?|lacticos?'),
 
-    /* ----- PROTEINE ----- */
-    tab('proteine', 1, 'uov[oa]|albume|tuorlo|pesce|tonno|salmone|merluzzo|acciughe?|alici|sgombro|carne|manzo|bovin[oi]|suin[oi]|maiale|pollo|tacchino|agnello|prosciutto|vitello'),
+    /* ----- PROTEINE / PROTEICOS ----- */
+    tab('proteine', 1, 'uov[oa]|albume|tuorlo|pesce|tonno|salmone|merluzzo|acciughe?|alici|sgombro|carne|manzo|bovin[oi]|suin[oi]|maiale|pollo|tacchino|agnello|prosciutto|vitello|huevos?|clara|yema|pescado|atun|salmon|merluza|bacalao|anchoas?|boquerones?|caballa|ternera|vacuno|cerdo|porcino|pavo|cordero|jamon'),
 
     /* ----- ALTRO (colonna 1) ----- */
-    tab('altro', 1, 'olio(?: \\w+){0,3}|olii|oli vegetali|grass[oi] vegetal[ei]|grasso vegetale|strutto|margarina'),
-    tab('altro', 1, 'prezzemolo|pepe(?: nero| bianco)?|curcuma|curry|basilico|senape|semi di senape|salsa di soia'),
-    R('fr-aceto', 'fruttosio', 'aceto(?: di (?:vino|mele|alcool|riso))?|aceto (?:bianco|rosso)', 'G', 'G',
+    tab('altro', 1, 'olio(?: \\w+){0,3}|olii|oli vegetali|grass[oi] vegetal[ei]|grasso vegetale|strutto|margarina|aceites?(?: \\w+){0,3}|grasas? vegetales?|grasa vegetal|manteca de cerdo|manteca'),
+    tab('altro', 1, 'prezzemolo|pepe(?: nero| bianco)?|curcuma|curry|basilico|senape|semi di senape|salsa di soia|perejil|pimienta(?: negra| blanca)?|albahaca|mostaza|semillas de mostaza|azafran|salsa de soja|salsa de soya'),
+    R('fr-aceto', 'fruttosio', 'aceto(?: di (?:vino|mele|alcool|riso))?|aceto (?:bianco|rosso)|vinagre(?: de (?:vino|manzana|alcohol|arroz))?|vinagre (?:blanco|tinto)', 'G', 'G',
       'Aceto non balsamico: non in tabella, considerato neutro', {}),
-    R('fr-aceto-balsamico', 'fruttosio', 'aceto balsamico(?: di modena)?|glassa balsamica|crema balsamica', 'R', 'R',
+    R('fr-aceto-balsamico', 'fruttosio', 'aceto balsamico(?: di modena)?|glassa balsamica|crema balsamica|vinagre balsamico(?: de modena)?|glaseado balsamico', 'R', 'R',
       'Condimenti: ' + COL_TXT[4], {}),
 
     /* ----- SPEZIE: profilo morbido ----- */
-    spice(2, 'cannella|chiodi? di garofano|zenzero|cipolla in polvere|origano'),
-    spice(3, 'peperoncino(?: in polvere| macinato)?|chili(?: in polvere)?|paprika|paprica'),
+    spice(2, 'cannella|chiodi? di garofano|zenzero|cipolla in polvere|origano|canela|clavo(?: de olor)?|jengibre|cebolla en polvo|oregano'),
+    spice(3, 'peperoncino(?: in polvere| macinato)?|chili(?: in polvere)?|paprika|paprica|chile(?: en polvo)?|guindilla|cayena|pimenton(?: dulce| picante| ahumado)?'),
 
     /* ----- DOLCIFICANTI E ZUCCHERI ----- */
-    R('fr-fruttosio', 'fruttosio', 'fruttosio|sciroppo di fruttosio|fruttosio cristallino', 'R', 'R', 'Dolcificante: contiene fruttosio', {}),
-    R('fr-hfcs', 'fruttosio', 'sciroppo di glucosio[ -]?fruttosio|glucosio[ -]?fruttosio|glucosio e fruttosio|fruttosio[ -]?glucosio|sciroppo di mais ad alto (?:contenuto di )?fruttosio|isoglucosio|hfcs|sciroppo di fruttosio e glucosio', 'R', 'R', 'Dolcificante: sciroppo ricco di fruttosio', {}),
-    R('fr-agave', 'fruttosio', 'sciroppo d.agave|sciroppo di agave|agave', 'R', 'R', 'Dolcificante: ricco di fruttosio (agave)', {}),
-    R('fr-miele', 'fruttosio', 'miele', 'R', 'R', 'Dolcificante: ' + COL_TXT[4] + ' (miele)', {}),
-    R('fr-melassa', 'fruttosio', 'melassa|melasso', 'R', 'R', 'Dolcificante: ' + COL_TXT[4] + ' (melassa)', {}),
-    R('fr-marmellata', 'fruttosio', 'marmellat[ae]|confettur[ae]|composta di frutta', 'R', 'R', 'Prodotto zuccherato di frutta: ' + COL_TXT[4], {}),
-    R('fr-invertito', 'fruttosio', 'zucchero invertito|sciroppo invertito|sciroppo di zucchero invertito|sciroppo di zucchero', 'R', 'R', 'Dolcificante: zucchero invertito, contiene fruttosio libero', {}),
-    R('fr-inulina', 'fruttosio', 'inulina|oligofruttosio|fruttoligosaccaridi|fruttooligosaccaridi|fos|fibra di cicoria', 'R', 'R', 'Fibra/dolcificante: fruttani (fruttosio legato)', {}),
-    R('fr-sucromalt', 'fruttosio', 'sucromalt|tagatosio|tagatose', 'R', 'R', 'Dolcificante controindicato nel fruttosio', {}),
-    R('fr-cocco-zucchero', 'fruttosio', 'zucchero di cocco', 'R', 'R', 'Dolcificante: zucchero di cocco (saccarosio)', {}),
-    R('fr-sorbitolo', 'fruttosio', 'sorbitolo|sciroppo di sorbitolo|e ?420(?:\\(?[ivx]+\\)?)?', 'R', 'R',
+    R('fr-fruttosio', 'fruttosio', 'fruttosio|sciroppo di fruttosio|fruttosio cristallino|fructosa|jarabe de fructosa', 'R', 'R', 'Dolcificante: contiene fruttosio', {}),
+    R('fr-hfcs', 'fruttosio', 'sciroppo di glucosio[ -]?fruttosio|glucosio[ -]?fruttosio|glucosio e fruttosio|fruttosio[ -]?glucosio|sciroppo di mais ad alto (?:contenuto di )?fruttosio|isoglucosio|hfcs|sciroppo di fruttosio e glucosio|jarabe de glucosa[ -]?fructosa|jarabe de glucosa y fructosa|glucosa[ -]?fructosa|fructosa[ -]?glucosa|jarabe de maiz (?:de|con) alta fructosa|jarabe de maiz alto en fructosa|jarabe de fructosa y glucosa|isoglucosa|sirope de glucosa[ -]?fructosa', 'R', 'R', 'Dolcificante: sciroppo ricco di fruttosio', {}),
+    R('fr-agave', 'fruttosio', 'sciroppo d.agave|sciroppo di agave|agave|jarabe de agave|sirope de agave', 'R', 'R', 'Dolcificante: ricco di fruttosio (agave)', {}),
+    R('fr-miele', 'fruttosio', 'miele|miel', 'R', 'R', 'Dolcificante: ' + COL_TXT[4] + ' (miele)', {}),
+    R('fr-melassa', 'fruttosio', 'melassa|melasso|melazas?', 'R', 'R', 'Dolcificante: ' + COL_TXT[4] + ' (melassa)', {}),
+    R('fr-marmellata', 'fruttosio', 'marmellat[ae]|confettur[ae]|composta di frutta|mermeladas?|confituras?|compota de fruta', 'R', 'R', 'Prodotto zuccherato di frutta: ' + COL_TXT[4], {}),
+    R('fr-invertito', 'fruttosio', 'zucchero invertito|sciroppo invertito|sciroppo di zucchero invertito|sciroppo di zucchero|azucar invertido|jarabe de azucar invertido|jarabe invertido|sirope de azucar invertido|jarabe de azucar|sirope de azucar', 'R', 'R', 'Dolcificante: zucchero invertito, contiene fruttosio libero', {}),
+    R('fr-inulina', 'fruttosio', 'inulina|oligofruttosio|fruttoligosaccaridi|fruttooligosaccaridi|fos|fibra di cicoria|oligofructosa|fructooligosacaridos?|fructo-oligosacaridos?|fibra de achicoria', 'R', 'R', 'Fibra/dolcificante: fruttani (fruttosio legato)', {}),
+    R('fr-sucromalt', 'fruttosio', 'sucromalt|tagatosio|tagatose|tagatosa', 'R', 'R', 'Dolcificante controindicato nel fruttosio', {}),
+    R('fr-cocco-zucchero', 'fruttosio', 'zucchero di cocco|azucar de coco', 'R', 'R', 'Dolcificante: zucchero di cocco (saccarosio)', {}),
+    R('fr-sorbitolo', 'fruttosio', 'sorbitol(?:o)?|sciroppo di sorbitolo|jarabe de sorbitol|e[ -]?420(?:\\(?[ivx]+\\)?)?', 'R', 'R',
       'Contiene sorbitolo (E420): poliolo che il fruttosio rende problematico', { alert: 'sorbitolo' }),
-    R('fr-mannitolo', 'fruttosio', 'mannitolo|e ?421', 'R', 'R', 'Poliolo (mannitolo, E421)', {}),
-    R('fr-isomalto', 'fruttosio', 'isomalto|isomaltitolo|e ?953', 'R', 'R', 'Poliolo (isomalto, E953)', {}),
-    R('fr-maltitolo', 'fruttosio', 'maltitolo|sciroppo di maltitolo|e ?965', 'R', 'R', 'Poliolo (maltitolo, E965)', {}),
-    R('fr-lattitolo', 'fruttosio', 'lattitolo|lactitolo|e ?966', 'R', 'R', 'Poliolo (lattitolo, E966)', {}),
-    R('fr-xilitolo', 'fruttosio', 'xilitolo|e ?967', 'G', 'R', 'Poliolo (xilitolo): ammesso nell\'IHF, problematico nel malassorbimento', {}),
-    R('fr-eritritolo', 'fruttosio', 'eritritolo|e ?968', 'G', 'Y', 'Poliolo (eritritolo): ammesso nell\'IHF, da valutare nel malassorbimento', {}),
-    R('fr-zucchero', 'fruttosio', 'zucchero|saccarosio|zucchero di canna|zucchero semolato|zucchero a velo|zucchero grezzo|zucchero integrale|muscovado|zucchero di barbabietola', 'R', 'Y', 'Zucchero (saccarosio): contiene fruttosio', {}),
-    R('fr-acero', 'fruttosio', 'sciroppo d.acero|sciroppo di acero', 'R', 'Y', 'Dolcificante: sciroppo d\'acero (saccarosio)', {}),
-    R('fr-sciroppo-glu', 'fruttosio', 'sciroppo di glucosio(?: di mais)?|sciroppo di mais|sciroppo di glucosio e sciroppo', 'Y', 'Y', 'Sciroppo di glucosio: può contenere fruttosio o saccarosio in piccola quantità', {}),
-    R('fr-zuccheri', 'fruttosio', 'zuccheri', 'Y', 'G', 'Zuccheri non specificati', {}),
-    R('fr-sucralosio', 'fruttosio', 'sucralosio|e ?955', 'Y', 'G', 'Sucralosio: può contenere tracce di fruttosio o saccarosio', {}),
-    R('fr-glucosio', 'fruttosio', 'glucosio|destrosio|destrinomaltosio|maltodestrin\\w+|zucchero di mais', 'G', 'G', 'Glucosio: ammesso', {}),
-    R('fr-permessi', 'fruttosio', 'acesulfame\\w*|e ?950|aspartame|e ?951|ciclamat\\w+|e ?952|saccarin\\w+|e ?954|alitame|e ?956|taumatina|e ?957|neoesperidina\\w*|e ?959|glicosidi steviolici|stevia|e ?960', 'G', 'G', 'Dolcificante ammesso', {}),
-    R('fr-dolcificanti', 'fruttosio', 'dolcificant[ei]', 'Y', 'G', 'Dolcificante non specificato', {}),
-    R('fr-aromi', 'fruttosio', 'aromi|aroma|aromi naturali|aroma naturale|aromatizzant[ei]', 'Y', 'G', 'Aromi non specificati (possono contenere zuccheri)', {})
+    R('fr-mannitolo', 'fruttosio', 'mannitolo|manitol|mannitol|e[ -]?421', 'R', 'R', 'Poliolo (mannitolo, E421)', {}),
+    R('fr-isomalto', 'fruttosio', 'isomalto|isomaltitolo|isomalt|isomaltitol|e[ -]?953', 'R', 'R', 'Poliolo (isomalto, E953)', {}),
+    R('fr-maltitolo', 'fruttosio', 'maltitolo|sciroppo di maltitolo|maltitol|jarabe de maltitol|e[ -]?965', 'R', 'R', 'Poliolo (maltitolo, E965)', {}),
+    R('fr-lattitolo', 'fruttosio', 'lattitolo|lactitolo|lactitol|e[ -]?966', 'R', 'R', 'Poliolo (lattitolo, E966)', {}),
+    R('fr-xilitolo', 'fruttosio', 'xilitolo|xilitol|e[ -]?967', 'G', 'R', 'Poliolo (xilitolo): ammesso nell\'IHF, problematico nel malassorbimento', {}),
+    R('fr-eritritolo', 'fruttosio', 'eritritolo|eritritol|e[ -]?968', 'G', 'Y', 'Poliolo (eritritolo): ammesso nell\'IHF, da valutare nel malassorbimento', {}),
+    R('fr-zucchero', 'fruttosio', 'zucchero|saccarosio|zucchero di canna|zucchero semolato|zucchero a velo|zucchero grezzo|zucchero integrale|muscovado|zucchero di barbabietola|azucar|sacarosa|azucar de cana|azucar moreno|azucar glas|azucar integral|azucar de remolacha|panela', 'R', 'Y', 'Zucchero (saccarosio): contiene fruttosio', {}),
+    R('fr-acero', 'fruttosio', 'sciroppo d.acero|sciroppo di acero|jarabe de arce|sirope de arce', 'R', 'Y', 'Dolcificante: sciroppo d\'acero (saccarosio)', {}),
+    R('fr-sciroppo-glu', 'fruttosio', 'sciroppo di glucosio(?: di mais)?|sciroppo di mais|sciroppo di glucosio e sciroppo|jarabe de glucosa(?: de maiz)?|jarabe de maiz|sirope de glucosa|sirope de maiz', 'Y', 'Y', 'Sciroppo di glucosio/mais: può contenere fruttosio o saccarosio in piccola quantità', {}),
+    R('fr-zuccheri', 'fruttosio', 'zuccheri|azucares', 'Y', 'G', 'Zuccheri non specificati', {}),
+    R('fr-sucralosio', 'fruttosio', 'sucralosio|sucralosa|e[ -]?955', 'Y', 'G', 'Sucralosio: può contenere tracce di fruttosio o saccarosio', {}),
+    R('fr-glucosio', 'fruttosio', 'glucosio|destrosio|destrinomaltosio|maltodestrin\\w+|zucchero di mais|glucosa|dextrosa|dextrinomaltosa|maltodextrinas?|azucar de maiz', 'G', 'G', 'Glucosio: ammesso', {}),
+    R('fr-permessi', 'fruttosio', 'acesulfam\\w*(?: k| potasico)?|e[ -]?950|aspartam\\w*|e[ -]?951|ciclamat\\w+|e[ -]?952|saccarin\\w+|sacarina|e[ -]?954|alitam\\w*|e[ -]?956|taumatina|e[ -]?957|neoesperidina\\w*|neohesperidina\\w*|e[ -]?959|glicosidi steviolici|glucosidos de esteviol|glucosidos de steviol|stevia|estevia|e[ -]?960', 'G', 'G', 'Dolcificante ammesso', {}),
+    R('fr-dolcificanti', 'fruttosio', 'dolcificant[ei]|edulcorantes?', 'Y', 'G', 'Dolcificante non specificato', {}),
+    R('fr-aromi', 'fruttosio', 'aromi|aroma|aromi naturali|aroma naturale|aromatizzant[ei]|aromas?|aromatizantes?', 'Y', 'G', 'Aromi non specificati (possono contenere zuccheri)', {})
   ];
 
   /* ---------- LATTOSIO ---------- */
-  var LATTE_VEG = 'latte di (?:cocco|mandorl[ae]|soia|riso|avena|nocciol[ae]|canapa|farro|anacardi|pistacchi)|latte vegetale|bevanda (?:di|a base di) \\w+';
-  var BURRO_VEG = 'burro di (?:cacao|karite|arachidi|mandorl[ae]|cocco|soia|nocciol[ae]|anacardi|shea)|burro vegetale';
+  var LATTE_VEG = 'latte di (?:cocco|mandorl[ae]|soia|riso|avena|nocciol[ae]|canapa|farro|anacardi|pistacchi)|latte vegetale|bevanda (?:di|a base di) \\w+|leche de (?:coco|almendras?|soja|soya|arroz|avena|avellanas?|anacardos?|pistachos?|canamo|espelta)|bebida (?:de|vegetal de) \\w+|bebida vegetal';
+  var BURRO_VEG = 'burro di (?:cacao|karite|arachidi|mandorl[ae]|cocco|soia|nocciol[ae]|anacardi|shea)|burro vegetale|manteca de (?:cacao|karite|cerdo|coco)|mantequilla de (?:cacahuete|cacao|almendras?|karite|coco|soja|avellanas?)';
   var LACT = [
-    R('lat-lattosio', 'lattosio', 'lattosio', 'R', 'R', 'Contiene lattosio', {}),
-    R('lat-latte', 'lattosio', 'latte(?: (?:intero|scremato|parzialmente scremato|magro|fresco|in polvere|scremato in polvere|intero in polvere|condensato|concentrato|evaporato|vaccino|di capra|di pecora|di bufala|uht))*|cioccolato al latte',
+    R('lat-lattosio', 'lattosio', 'lattosio|lactosa', 'R', 'R', 'Contiene lattosio', {}),
+    R('lat-latte', 'lattosio', '(?:latte|leche)(?: (?:intero|scremato|parzialmente scremato|magro|fresco|in polvere|scremato in polvere|intero in polvere|condensato|concentrato|evaporato|vaccino|di capra|di pecora|di bufala|uht|entera|desnatada|semidesnatada|en polvo|desnatada en polvo|entera en polvo|condensada|evaporada|concentrada|de vaca|de cabra|de oveja|de bufala))*|cioccolato al latte|chocolate con leche',
       'R', 'R', 'Contiene latte', { mask: [LATTE_VEG] }),
-    R('lat-siero', 'lattosio', 'siero(?: di latte)?(?: in polvere)?|latticello|lattosiero', 'R', 'R', 'Contiene siero di latte (ricco di lattosio)', {}),
-    R('lat-panna', 'lattosio', 'panna|crema di latte|panna da montare|panna fresca', 'R', 'R', 'Contiene panna', {}),
-    R('lat-bianco', 'lattosio', 'cioccolato bianco', 'R', 'Y', 'Cioccolato bianco: contiene latte', {}),
-    R('lat-yogurt', 'lattosio', 'yogurt|yoghurt|kefir', 'R', 'Y', 'Contiene yogurt/kefir', {}),
-    R('lat-freschi', 'lattosio', 'ricotta|mascarpone|mozzarella|stracchino|crescenza|robiola|quark|formaggio fresco|formaggi freschi|formaggio spalmabile|formaggio cremoso|fiocchi di latte|cottage|philadelphia|primo sale|feta|burrata|caprino|squacquerone|panna acida|crema di formaggio|formaggio fuso|formaggini',
+    R('lat-siero', 'lattosio', 'siero(?: di latte)?(?: in polvere)?|latticello|lattosiero|suero(?: de leche)?(?: en polvo)?|lactosuero|suero lacteo|suero de mantequilla', 'R', 'R', 'Contiene siero di latte (ricco di lattosio)', {}),
+    R('lat-panna', 'lattosio', 'panna|crema di latte|panna da montare|panna fresca|nata(?: para montar| fresca)?|crema de leche', 'R', 'R', 'Contiene panna', {}),
+    R('lat-bianco', 'lattosio', 'cioccolato bianco|chocolate blanco', 'R', 'Y', 'Cioccolato bianco: contiene latte', {}),
+    R('lat-yogurt', 'lattosio', 'yogurt|yoghurt|kefir|yogures?|yogur', 'R', 'Y', 'Contiene yogurt/kefir', {}),
+    R('lat-freschi', 'lattosio', 'ricotta|mascarpone|mozzarella|stracchino|crescenza|robiola|quark|formaggio fresco|formaggi freschi|formaggio spalmabile|formaggio cremoso|fiocchi di latte|cottage|philadelphia|primo sale|feta|burrata|caprino|squacquerone|panna acida|crema di formaggio|formaggio fuso|formaggini|requeson|queso fresco|quesos frescos|queso crema|queso para untar|queso cremoso|queso batido|cuajada|queso de untar|queso en crema',
       'R', 'Y', 'Contiene formaggio fresco', {}),
-    R('lat-whey', 'lattosio', 'proteine del siero(?: di latte)?|whey|proteine di siero', 'Y', 'Y', 'Proteine del siero: possono contenere lattosio', {}),
-    R('lat-proteine', 'lattosio', 'proteine del latte|lattoproteine|caseinat\\w+|caseina|lattoalbumina|lattoglobulina|proteine lattiche', 'Y', 'G', 'Proteine del latte (poco lattosio)', {}),
-    R('lat-stagionati', 'lattosio', 'parmigiano(?: reggiano)?|grana(?: padano)?|pecorino|emmental\\w*|gouda|asiago|provolone|fontina|gorgonzola|cheddar|groviera|montasio|taleggio|edam|comte|formaggio stagionato|formaggi stagionati|formaggio grattugiato',
+    R('lat-whey', 'lattosio', 'proteine del siero(?: di latte)?|whey|proteine di siero|proteinas? del suero(?: de leche)?|proteinas? de suero', 'Y', 'Y', 'Proteine del siero: possono contenere lattosio', {}),
+    R('lat-proteine', 'lattosio', 'proteine del latte|lattoproteine|caseinat\\w+|caseina|lattoalbumina|lattoglobulina|proteine lattiche|proteinas? de la leche|proteinas? de leche|proteinas lacteas|lactoalbumina|lactoglobulina', 'Y', 'G', 'Proteine del latte (poco lattosio)', {}),
+    R('lat-stagionati', 'lattosio', 'parmigiano(?: reggiano)?|grana(?: padano)?|pecorino|emmental\\w*|gouda|asiago|provolone|fontina|gorgonzola|cheddar|groviera|montasio|taleggio|edam|comte|formaggio stagionato|formaggi stagionati|formaggio grattugiato|parmesano|manchego|queso curado|quesos curados|queso semicurado|queso rallado|gruyere|queso azul|roquefort|cabrales|idiazabal|queso de cabra',
       'Y', 'G', 'Formaggio stagionato (poco lattosio)', {}),
-    R('lat-formaggio', 'lattosio', 'formaggio|formaggi|latticini|derivati del latte|prodotti lattiero[ -]caseari', 'Y', 'Y', 'Formaggio/latticino non specificato', {}),
-    R('lat-burro', 'lattosio', 'burro(?: chiarificato| concentrato| anidro)?|ghee|grasso del latte|materia grassa del latte|grasso butirrico',
+    R('lat-formaggio', 'lattosio', 'formaggio|formaggi|latticini|derivati del latte|prodotti lattiero[ -]caseari|quesos?|lacteos|derivados lacteos|derivados de la leche|productos lacteos', 'Y', 'Y', 'Formaggio/latticino non specificato', {}),
+    R('lat-burro', 'lattosio', 'burro(?: chiarificato| concentrato| anidro)?|ghee|grasso del latte|materia grassa del latte|grasso butirrico|mantequilla(?: concentrada)?|grasa lactea|grasa de leche|materia grasa de la leche|manteca de vaca',
       'Y', 'G', 'Burro (pochissimo lattosio)', { mask: [BURRO_VEG] })
   ];
-  var LACT_TRACE = R('lat-tracce', 'lattosio', 'latte|lattosio|latticini|derivati del latte', 'Y', 'G', 'Possibili tracce di latte', {});
+  var LACT_TRACE = R('lat-tracce', 'lattosio', 'latte|lattosio|latticini|derivati del latte|leche|lactosa|lacteos|derivados lacteos|derivados de la leche', 'Y', 'G', 'Possibili tracce di latte', {});
 
   /* ---------- GLUTINE ---------- */
-  var FARINA_NO = 'farina di (?:riso|mais|ceci|mandorl[ae]|castagn[ae]|patat[ae]|grano saraceno|quinoa|tapioca|manioca|soia|lupini|miglio|sorgo|amaranto|cocco|nocciol[ae]|carrube|teff|lenticchie|piselli|fave)';
+  var FARINA_NO = 'farina di (?:riso|mais|ceci|mandorl[ae]|castagn[ae]|patat[ae]|grano saraceno|quinoa|tapioca|manioca|soia|lupini|miglio|sorgo|amaranto|cocco|nocciol[ae]|carrube|teff|lenticchie|piselli|fave)|harina de (?:arroz|maiz|garbanzos?|almendras?|castanas?|patatas?|trigo sarraceno|quinoa|tapioca|mandioca|yuca|soja|altramuz|mijo|sorgo|amaranto|coco|avellanas?|algarroba|teff|lentejas?|guisantes?|habas?)';
   var GLU = [
-    R('glu-grano', 'glutine', 'frumento|grano tenero|grano duro|grano|farina di (?:frumento|grano)(?: tenero| duro| integrale)?|semola(?: di grano duro)?|semolino|germe di grano|crusca|fibra di frumento|glutine di frumento|proteine del frumento|farina integrale',
-      'R', 'R', 'Contiene frumento', { mask: ['grano saraceno', 'semola di (?:mais|riso)', FARINA_NO] }),
-    R('glu-cereali', 'glutine', 'farro|spelta|kamut|khorasan|orzo|segale|triticale|glutine|seitan|couscous|cuscus|bulgur|malto d.orzo|estratto di malto d.orzo',
+    R('glu-grano', 'glutine', 'frumento|grano tenero|grano duro|grano|farina di (?:frumento|grano)(?: tenero| duro| integrale)?|semola(?: di grano duro)?|semolino|germe di grano|crusca|fibra di frumento|glutine di frumento|proteine del frumento|farina integrale|trigo(?: duro| blando)?|harina de trigo(?: integral)?|candeal|germen de trigo|salvado(?: de trigo)?|fibra de trigo|gluten de trigo|proteina de trigo|harina integral',
+      'R', 'R', 'Contiene frumento', { mask: ['grano saraceno', 'trigo sarraceno', 'semola di (?:mais|riso)', 'semola de maiz', FARINA_NO] }),
+    R('glu-cereali', 'glutine', 'farro|spelta|kamut|khorasan|orzo|segale|triticale|glutine|seitan|couscous|cuscus|bulgur|malto d.orzo|estratto di malto d.orzo|espelta|cebada|centeno|gluten|malta de cebada|extracto de malta de cebada',
       'R', 'R', 'Contiene cereali con glutine', {}),
-    R('glu-pane', 'glutine', 'pane|pangrattato|pane grattugiato|pasta|biscott[oi]|cracker|grissini|fette biscottate|panko',
+    R('glu-pane', 'glutine', 'pane|pasta|biscott[oi]|cracker|grissini|fette biscottate|panko|pangrattato|pane grattugiato|pan|pan rallado|pan molido|galletas?|crackers?|picos|biscotes|rebozador|rebozado',
       'R', 'R', 'Contiene prodotti da forno/pasta (con glutine)',
-      { mask: ['pasta di (?:pomodoro|olive|acciughe|mandorl[ae]|nocciol[ae]|peperoncino|zucchero|sesamo|datteri|arachidi|pistacchi)', 'pasta d.(?:acciughe|olive)', 'pane di zucchero'] }),
-    R('glu-amido-fr', 'glutine', 'amido di (?:frumento|grano)|fecola di grano', 'R', 'Y', 'Amido di frumento (può contenere glutine)', {}),
-    R('glu-avena', 'glutine', 'avena|fiocchi di avena|farina di avena|crusca di avena', 'R', 'Y', 'Avena (contaminazione con glutine)', {}),
-    R('glu-malto', 'glutine', 'malto|estratto di malto|malto di frumento|sciroppo di malto', 'Y', 'Y', 'Malto non specificato', {}),
-    R('glu-amido', 'glutine', 'amido|amido modificato|amido alimentare modificato|fecola', 'Y', 'G', 'Amido non specificato', { mask: ['(?:amido|fecola) di (?:mais|patat[ae]|riso|tapioca|manioca|piselli)'] }),
-    R('glu-farina', 'glutine', 'farina|farine', 'Y', 'Y', 'Farina non specificata', { mask: [FARINA_NO] }),
-    R('glu-cereali-gen', 'glutine', 'cereali|cereali glutinosi|cereali contenenti glutine', 'Y', 'Y', 'Cereali non specificati', {}),
-    R('glu-idrolizzate', 'glutine', 'proteine vegetali idrolizzate|proteine idrolizzate|proteine vegetali', 'Y', 'G', 'Proteine vegetali (possono derivare da frumento)', {}),
-    R('glu-soia', 'glutine', 'salsa di soia|shoyu', 'Y', 'G', 'Salsa di soia: spesso contiene frumento', {}),
-    R('glu-aromi', 'glutine', 'aromi|aroma|aromi naturali|aroma naturale', 'Y', 'G', 'Aromi non specificati', {})
+      { mask: ['pasta (?:di|de) (?:pomodoro|tomate|olive|aceitunas|acciughe|anchoas|mandorl[ae]|almendras?|nocciol[ae]|avellanas?|peperoncino|zucchero|azucar|sesamo|datteri|datiles|arachidi|cacahuete|pistacchi|pistachos?|cacao|curry|guindilla|pimiento)', 'pasta d.(?:acciughe|olive)', 'pane di zucchero', 'pan de azucar'] }),
+    R('glu-amido-fr', 'glutine', 'amido di (?:frumento|grano)|fecola di grano|almidon de trigo|fecula de trigo', 'R', 'Y', 'Amido di frumento (può contenere glutine)', {}),
+    R('glu-avena', 'glutine', 'avena|fiocchi di avena|farina di avena|crusca di avena|copos de avena|harina de avena|salvado de avena', 'R', 'Y', 'Avena (contaminazione con glutine)', {}),
+    R('glu-malto', 'glutine', 'malto|estratto di malto|malto di frumento|sciroppo di malto|malta|extracto de malta|jarabe de malta', 'Y', 'Y', 'Malto non specificato', {}),
+    R('glu-amido', 'glutine', 'amido|amido modificato|amido alimentare modificato|fecola|almidon(?:es)?(?: modificados?)?|fecula', 'Y', 'G', 'Amido non specificato', { mask: ['(?:amido|fecola) di (?:mais|patat[ae]|riso|tapioca|manioca|piselli)', '(?:almidon|fecula) de (?:maiz|patata|arroz|tapioca|mandioca|yuca|guisantes)'] }),
+    R('glu-farina', 'glutine', 'farina|farine|harinas?', 'Y', 'Y', 'Farina non specificata', { mask: [FARINA_NO] }),
+    R('glu-cereali-gen', 'glutine', 'cereali|cereali glutinosi|cereali contenenti glutine|cereales(?: con gluten| que contienen gluten)?', 'Y', 'Y', 'Cereali non specificati', {}),
+    R('glu-idrolizzate', 'glutine', 'proteine vegetali idrolizzate|proteine idrolizzate|proteine vegetali|proteinas? vegetales? hidrolizadas?|proteinas? hidrolizadas?|proteinas? vegetales?', 'Y', 'G', 'Proteine vegetali (possono derivare da frumento)', {}),
+    R('glu-soia', 'glutine', 'salsa di soia|shoyu|salsa de soja|salsa de soya', 'Y', 'G', 'Salsa di soia: spesso contiene frumento', {}),
+    R('glu-aromi', 'glutine', 'aromi|aroma|aromi naturali|aroma naturale|aromas?', 'Y', 'G', 'Aromi non specificati', {})
   ];
-  var GLU_TRACE = R('glu-tracce', 'glutine', 'glutine|cereali|frumento|grano|orzo|segale|avena|farro|kamut|spelta', 'Y', 'G', 'Possibili tracce di glutine', {});
+  var GLU_TRACE = R('glu-tracce', 'glutine', 'glutine|cereali|frumento|grano|orzo|segale|avena|farro|kamut|spelta|gluten|cereales|trigo|cebada|centeno|espelta', 'Y', 'G', 'Possibili tracce di glutine', {});
 
   var RULES = { fruttosio: FRUCT, lattosio: LACT, glutine: GLU };
   var TRACE_RULES = { lattosio: LACT_TRACE, glutine: GLU_TRACE };
@@ -266,8 +265,8 @@
   /* ---------- compilazione ---------- */
   function compile(rule) {
     if (rule._rx) return;
-    rule._rx = new RegExp('(^|[^a-z0-9])(' + rule.re + ')(?![a-z0-9])', 'g');
-    rule._mask = (rule.mask || []).map(function (m) { return new RegExp(m, 'g'); });
+    rule._rx = new RegExp('(^|[^a-z0-9])(' + fold(rule.re) + ')(?![a-z0-9])', 'g');
+    rule._mask = (rule.mask || []).map(function (m) { return new RegExp(fold(m), 'g'); });
   }
   Object.keys(RULES).forEach(function (k) { RULES[k].forEach(compile); });
   Object.keys(TRACE_RULES).forEach(function (k) { compile(TRACE_RULES[k]); });
@@ -301,20 +300,20 @@
   }
 
   /* ---------- forme concentrate / trasformate ---------- */
-  var MOD = /(^|[^a-z0-9])(concentrat\w*|succo|succhi|essiccat\w*|disidratat\w*|liofilizzat\w*|sciroppat\w*|in polvere|secch[ie]|secco|seccat\w*|candit\w*|marmellat\w*|confettur\w*)(?![a-z0-9])/;
+  var MOD = /(^|[^a-z0-9])(concentrat\w*|concentrad\w*|succo|succhi|zumos?|jugos?|essiccat\w*|disidratat\w*|deshidratad\w*|desecad\w*|liofilizzat\w*|liofilizad\w*|sciroppat\w*|almibar|in polvere|en polvo|secch[ie]|secco|seccat\w*|secos?|secas?|candit\w*|confitad\w*|marmellat\w*|mermelada|confettur\w*|confitura)(?![a-z0-9])/;
 
   /* ---------- ingredienti neutri (non servono nella tabella del fruttosio) ---------- */
-  var NEUTRAL = new RegExp('^(?:acqua|sale|sale marino|sale iodato|lievit\\w+|agenti lievitanti|bicarbonato\\w*|carbonat\\w+|acid[oi] \\w+|acidificant\\w*|conservant\\w*|antiossidant\\w*|colorant\\w*|coloranti?|stabilizzant\\w*|emulsionant\\w*|addensant\\w*|gelificant\\w*|regolator\\w*|correttor\\w*|esaltator\\w*|antiagglomerant\\w*|lecitin\\w*|e ?\\d{3}[a-z]?|vitamin\\w*|minerali|enzim\\w*|fermenti\\w*|sali \\w+|cloruro \\w+|citrat\\w+|lattato \\w+|pectina|gomma \\w+|agar|carragenina|farina di carrube|gelatina|colla di pesce|agente \\w+|e|ed|con|da|di|il|la|lo|le|dei|del|della|delle|in|per|su|totale|ingredient\\w*|contiene|cioccolato|cacao|burro di cacao|massa di cacao|vaniglia|vanillina|spezie|erbe aromatiche|noce moscata|alloro|rosmarino|salvia|timo|maggiorana|menta|sesamo|semi di \\w+|semi|olive|capperi|alghe)(?: .*)?$');
+  var NEUTRAL = new RegExp('^(?:acqua|agua|sale|sal|sale marino|sal marina|sale iodato|sal yodada|lievit\\w+|levadur\\w+|agenti lievitanti|gasificante|bicarbonato\\w*|carbonat\\w+|acid[oi] \\w+|acido \\w+|acidificant\\w*|acidulante|conservant\\w*|conservador\\w*|antiossidant\\w*|antioxidante|colorant\\w*|stabilizzant\\w*|estabilizante|emulsionant\\w*|emulgente|addensant\\w*|espesante|gelificant\\w*|gelificante|regolator\\w*|regulador\\w*|correttor\\w*|corrector\\w*|esaltator\\w*|potenciador\\w*|antiagglomerant\\w*|antiaglomerante|lecitin\\w*|e[ -]?\\d{3}[a-z]?|vitamin\\w*|minerali|minerales|enzim\\w*|fermenti\\w*|fermentos\\w*|sali \\w+|sales \\w+|cloruro \\w+|citrat\\w+|lattato \\w+|lactato \\w+|pectina|gomma \\w+|goma \\w+|agar|carragenina|farina di carrube|harina de algarroba|gelatina|colla di pesce|agente \\w+|e|ed|y|con|da|di|il|la|lo|le|dei|del|della|delle|in|per|su|de|el|los|las|totale|ingredient\\w*|contiene|contiene|cioccolato|chocolate|cacao|burro di cacao|manteca de cacao|massa di cacao|masa de cacao|vaniglia|vainilla|vanillina|spezie|especias?|erbe aromatiche|hierbas?|noce moscata|nuez moscada|alloro|laurel|rosmarino|romero|salvia|timo|tomillo|maggiorana|menta|sesamo|semi di \\w+|semillas?|semi|olive|aceitunas?|capperi|alcaparras?|alghe|algas?)(?: .*)?$');
 
   /* ---------- estrazione del testo ---------- */
-  var STOP = /(valori nutrizional\w*|dichiarazione nutrizionale|informazioni nutrizional\w*|valori medi|per 100 ?g|energia\b|da consumars\w*|da consumare|consumare (?:preferibilmente )?entro|conservar\w*|modalita di conservazione|prodotto (?:in|da|per)\b|confezionato|lotto\b|scadenza|tmc\b|peso netto|puo contenere|potrebbe contenere|tracce|stabilimento|istruzioni|preparazione|origine\b|allergeni|contiene:)/;
-  var TRACE_MARK = /(puo contenere|potrebbe contenere|puo contenere tracce|tracce di|stabilimento che (?:utilizza|lavora|trasforma)|prodotto in (?:uno )?stabilimento)/;
+  var STOP = /(valori nutrizional\w*|valores? nutricional\w*|dichiarazione nutrizionale|declaracion nutricional|informazioni nutrizional\w*|informacion nutricional|valori medi|valores medios|per 100 ?g|por 100 ?g|por cada 100|energia\b|da consumars\w*|da consumare|consumare (?:preferibilmente )?entro|consumir (?:preferentemente )?(?:antes|ates)|consumir preferentemente|fecha de caducidad|caducidad|conservar\w*|modalita di conservazione|conservacion|mantener|prodotto (?:in|da|per)\b|confezionato|envasado|elaborado (?:en|por)|fabricado|lotto\b|lote\b|scadenza|tmc\b|peso netto|peso neto|puo contenere|puede contener|potrebbe contenere|podria contener|tracce|trazas|stabilimento|instalacion|instalaciones|istruzioni|instrucciones|modo de empleo|preparazione|preparacion|origine\b|origen\b|allergeni|alergenos|contiene:|contiene :)/;
+  var TRACE_MARK = /(puo contenere|puede contener|potrebbe contenere|podria contener|tracce di|trazas de|trazas|stabilimento che (?:utilizza|lavora|trasforma)|prodotto in (?:uno )?stabilimento|elaborado en (?:una )?(?:instalacion|fabrica)|fabricado en (?:una )?(?:instalacion|fabrica)|producido en|puo contenere tracce)/;
 
   function sectionize(text) {
     var t = String(text || '').normalize('NFC').replace(/\r/g, '\n')
       .replace(/-\s*\n\s*/g, '').replace(/\s*\n\s*/g, ' ').replace(/\s+/g, ' ');
     var tl = fold(t);
-    var h = /[il1]ngred[il1]ent[il1]\s*[:;.\-]?\s*/.exec(tl);
+    var h = /[il1]ngred[il1]ent(?:[il1e]s?|s)?\s*[:;.\-]?\s*/i.exec(tl);
     var start = 0, header = false;
     if (h) { start = h.index + h[0].length; header = true; }
     var rest = tl.slice(start);
@@ -333,7 +332,7 @@
   /* ---------- tokenizzazione degli ingredienti ---------- */
   function cleanToken(tk) {
     return tk.replace(/\d+(?:[.,]\d+)?\s*%/g, ' ').replace(/[*†]/g, ' ')
-      .replace(/\b(?:da agricoltura biologica|biologic[oa]|bio)\b/gi, ' ')
+      .replace(/\b(?:da agricoltura biologica|de agricultura ecologica|biologic[oa]|ecologic[oa]|bio)\b/gi, ' ')
       .replace(/^\W+|\W+$/g, '').replace(/\s+/g, ' ').trim();
   }
   function tokenize(seg) {
@@ -352,13 +351,12 @@
       } else buf += ch;
     }
     push(depth ? parentPos[depth - 1] : pos);
-    // il token "ingredienti" o simili non conta
-    return out.filter(function (t) { return !/^(?:ingredienti|contiene|di cui)$/i.test(t.text); });
+    return out.filter(function (t) { return !/^(?:ingredienti|ingredientes|contiene|contiene|di cui|de los cuales)$/i.test(t.text); });
   }
 
   /* ---------- analisi ---------- */
-  var LAC_FREE = /senza lattosio|delattosat\w*|lactose[ -]?free|privo di lattosio|0 ?% di lattosio|a ridotto contenuto di lattosio|ad alta digeribilita/;
-  var GLU_FREE = /senza glutine|gluten[ -]?free|privo di glutine|naturalmente privo di glutine|spiga barrata/;
+  var LAC_FREE = /senza lattosio|sin lactosa|delattosat\w*|lactose[ -]?free|privo di lattosio|libre de lactosa|exento de lactosa|0 ?% (?:di )?(?:lattosio|lactosa)|a ridotto contenuto di lattosio|bajo en lactosa|ad alta digeribilita/;
+  var GLU_FREE = /senza glutine|sin gluten|gluten[ -]?free|privo di glutine|libre de gluten|exento de gluten|naturalmente privo di glutine|naturalmente sin gluten|spiga barrata|espiga barrada/;
 
   function analyze(text, profile) {
     profile = profile || {};

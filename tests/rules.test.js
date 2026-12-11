@@ -195,5 +195,77 @@ t('additivi non vanno tra i non classificati', () => {
   assert.strictEqual(r.unclassified.length, 0, JSON.stringify(r.unclassified));
 });
 
+
+// ---------- SPAGNOLO ----------
+t('ES: harina de trigo = fruttosio verde (trigo col.1), glutine rosso', () => {
+  const r = A('Ingredientes: harina de trigo, agua, sal', P(80, 0, 80));
+  assert.strictEqual(r.byIntol.fruttosio.color, 'G');
+  assert.strictEqual(r.byIntol.glutine.color, 'R');
+  assert.strictEqual(r.unclassified.length, 0, JSON.stringify(r.unclassified));
+});
+t('ES: jarabe de maiz riconosciuto (giallo, non "non classificato")', () => {
+  const r = A('Ingredientes: azúcar, jarabe de maíz, sal', P(80, 0, 0));
+  const it = r.byIntol.fruttosio.items.filter(i => /jarabe/.test(i.ingredient))[0];
+  assert.ok(it && !it.unclassified && it.color === 'Y', JSON.stringify(it));
+});
+t('ES: azúcar rosso stretto / giallo blando', () => {
+  assert.strictEqual(A('Ingredientes: azúcar', P(80, 0, 0)).overall, 'R');
+  assert.strictEqual(A('Ingredientes: azúcar', P(40, 0, 0)).overall, 'Y');
+});
+t('ES: leche, nata, mantequilla, queso', () => {
+  assert.strictEqual(A('Ingredientes: leche desnatada en polvo', P(0, 80, 0)).overall, 'R');
+  assert.strictEqual(A('Ingredientes: nata', P(0, 40, 0)).overall, 'R');
+  assert.strictEqual(A('Ingredientes: mantequilla', P(0, 40, 0)).overall, 'G');
+  assert.strictEqual(A('Ingredientes: mantequilla', P(0, 80, 0)).overall, 'Y');
+  assert.strictEqual(A('Ingredientes: queso curado', P(0, 40, 0)).overall, 'G');
+  assert.strictEqual(A('Ingredientes: queso fresco', P(0, 40, 0)).overall, 'Y');
+  assert.strictEqual(A('Ingredientes: suero de leche en polvo', P(0, 40, 0)).overall, 'R');
+});
+t('ES: leche de almendras y manteca de cacao no son lácteos', () => {
+  assert.strictEqual(A('Ingredientes: bebida de almendras, leche de coco, manteca de cacao', P(0, 80, 0)).overall, 'G');
+});
+t('ES: sin lactosa / sin gluten', () => {
+  assert.strictEqual(A('SIN LACTOSA. Ingredientes: leche semidesnatada, lactasa', P(0, 80, 0)).overall, 'G');
+  assert.strictEqual(A('Sin gluten. Ingredientes: harina de maíz, harina de trigo sin gluten', P(0, 0, 80)).overall, 'G');
+});
+t('ES: puede contener trazas', () => {
+  const r = A('Ingredientes: harina de arroz, sal. Puede contener trazas de leche y gluten.', P(0, 80, 80));
+  assert.strictEqual(r.byIntol.lattosio.color, 'Y');
+  assert.strictEqual(r.byIntol.glutine.color, 'Y');
+});
+t('ES: frutas y verduras de la tabla', () => {
+  assert.strictEqual(A('Ingredientes: manzana', P(40, 0, 0)).overall, 'R');
+  assert.strictEqual(A('Ingredientes: naranja', P(40, 0, 0)).overall, 'Y');
+  assert.strictEqual(A('Ingredientes: aguacate, espinacas, brócoli, lechuga', P(80, 0, 0)).overall, 'G');
+  assert.strictEqual(A('Ingredientes: tomate, cebolla, zanahoria, pimiento', P(80, 0, 0)).overall, 'R');
+  assert.strictEqual(A('Ingredientes: tomate, cebolla, zanahoria, pimiento', P(40, 0, 0)).overall, 'Y');
+  assert.strictEqual(A('Ingredientes: zumo de naranja concentrado', P(40, 0, 0)).overall, 'R');
+  assert.strictEqual(A('Ingredientes: tomate concentrado', P(40, 0, 0)).overall, 'R');
+});
+t('ES: etiqueta completa', () => {
+  const txt = 'INGREDIENTES: Harina de trigo, azúcar, aceite de girasol, huevo, jarabe de glucosa-fructosa, sal, levadura, aroma. Puede contener trazas de frutos secos y leche. Información nutricional por 100 g: energía 1800 kJ';
+  const r = A(txt, P(80, 80, 80));
+  assert.strictEqual(r.overall, 'R');
+  assert.ok(r.byIntol.fruttosio.items.some(i => /glucosa/.test(i.ingredient) && i.color === 'R'));
+  assert.ok(r.ingredients.length >= 8, 'ingredienti: ' + r.ingredients.length);
+  assert.strictEqual(r.byIntol.lattosio.color, 'Y');
+});
+t('ES: sorbitol y edulcorantes', () => {
+  const r = A('Ingredientes: agua, edulcorantes (sorbitol, aspartamo, acesulfamo K)', P(40, 0, 0));
+  assert.ok(r.alerts.indexOf('sorbitolo') >= 0);
+  assert.strictEqual(r.byIntol.fruttosio.color, 'R');
+  assert.strictEqual(A('Ingredientes: agua, aspartamo, acesulfamo K', P(80, 0, 0)).overall, 'G');
+});
+t('ES: especias moderadas', () => {
+  assert.strictEqual(A('Ingredientes: canela', P(80, 0, 0)).overall, 'Y');
+  assert.strictEqual(A('Ingredientes: pimentón', P(80, 0, 0)).overall, 'Y');
+  assert.strictEqual(A('Ingredientes: pimienta, perejil', P(80, 0, 0)).overall, 'G');
+});
+t('ES: header "Ingredientes" y OCR con 1 al posto di i', () => {
+  assert.strictEqual(Rules.sectionize('Ingredientes: sal, agua').header, true);
+  assert.strictEqual(Rules.sectionize('lngredientes: sal, agua').header, true);
+  assert.strictEqual(Rules.sectionize('INGREDIENTS: salt').header, true);
+});
+
 console.log('\n' + pass + ' ok, ' + fail + ' falliti');
 process.exit(fail ? 1 : 0);

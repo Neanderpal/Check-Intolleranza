@@ -37,9 +37,10 @@
         </div>
       </div>
       <p id="status" class="status" role="status" aria-live="polite">Premi “Avvia fotocamera” e inquadra la lista ingredienti. Tieni fermo il telefono: la lettura parte da sola.</p>
+      <p id="diag" class="diag" aria-hidden="true"></p>
       <div class="actions">
         <button id="btn-start" class="primary">Avvia fotocamera</button>
-        <button id="btn-shot" class="secondary" hidden>Scatta ora</button>
+        <button id="btn-shot" class="primary" hidden>Scatta ora</button>
         <button id="btn-stop" class="ghost" hidden>Spegni</button>
       </div>
       <div class="alt">
@@ -68,6 +69,16 @@
     <p class="lead">Regola quanto sei sensibile. Sotto il 25% l'intolleranza viene ignorata; tra il 25% e il 50% valgono le regole blande; sopra il 50% le regole strette.</p>
 
     <div id="thermos"></div>
+
+    <div class="thermo">
+      <label for="lang" class="row"><h2>Lingua delle etichette</h2></label>
+      <select id="lang">
+        <option value="spa+ita">Spagnolo + italiano</option>
+        <option value="spa">Solo spagnolo</option>
+        <option value="ita">Solo italiano</option>
+      </select>
+      <p class="small">Serve per leggere bene il testo. Le regole riconoscono comunque ingredienti in spagnolo e in italiano.</p>
+    </div>
 
     <label class="check">
       <input type="checkbox" id="celiachia">

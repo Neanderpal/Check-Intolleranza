@@ -4,6 +4,7 @@
 
   var $ = function (id) { return document.getElementById(id); };
   var STORE_KEY = 'ci.profile.v1';
+  var LANGS = ['spa+ita', 'spa', 'ita'];
   var INTOLS = [
     { key: 'fruttosio', name: 'Fruttosio' },
     { key: 'lattosio', name: 'Lattosio' },
@@ -12,7 +13,7 @@
   var LEVEL_TXT = { off: 'Ignorata', mild: 'Regole blande', strict: 'Regole strette' };
 
   /* ---------- profilo ---------- */
-  var profile = { fruttosio: 0, lattosio: 0, glutine: 0, celiachia: false };
+  var profile = { fruttosio: 0, lattosio: 0, glutine: 0, celiachia: false, lang: 'spa+ita' };
   var hadSaved = false;
 
   function loadProfile() {
@@ -27,6 +28,7 @@
       profile[i.key] = isFinite(v) ? Math.max(0, Math.min(100, Math.round(v / 5) * 5)) : 0;
     });
     profile.celiachia = !!(p && p.celiachia);
+    profile.lang = (p && LANGS.indexOf(p.lang) >= 0) ? p.lang : 'spa+ita';
   }
   function saveProfile() {
     try { localStorage.setItem(STORE_KEY, JSON.stringify(profile)); hadSaved = true; } catch (e) { /* ignora */ }
@@ -66,6 +68,7 @@
       el.className = 'lvl ' + (forced ? 'strict' : level);
     });
     $('celiachia').checked = profile.celiachia;
+    $('lang').value = profile.lang;
   }
   function onProfileChanged() { if (lastText !== null) showResult(lastText); }
 
@@ -81,10 +84,12 @@
 
   /* ---------- fotocamera ---------- */
   var stream = null, loopTimer = null, busy = false;
-  var prevSmall = null, stillSince = 0, lastCaptureAt = 0;
-  var HOLD_MS = 1100, MOTION_MAX = 7, SHARP_MIN = 30;
+  var prevSmall = null, avgMotion = 99, stillSince = 0, lastCaptureAt = 0;
+  // soglie dello scatto automatico (con la mano che trema serve un po' di tolleranza)
+  var HOLD_MS = 800, MOTION_MAX = 10, SHARP_MIN = 25;
 
   function setStatus(t) { $('status').textContent = t; }
+  function setDiag(t) { $('diag').textContent = t || ''; }
 
   function startCamera() {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
@@ -96,13 +101,13 @@
       video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }
     }).then(function (s) {
       stream = s;
-      var v = $('video'); v.srcObject = s;
+      var v = $('video'); v.muted = true; v.setAttribute('playsinline', ''); v.srcObject = s;
       var p = v.play(); if (p && p.catch) p.catch(function () {});
       $('viewfinder').className = 'viewfinder live';
       $('btn-start').hidden = true; $('btn-shot').hidden = false; $('btn-stop').hidden = false;
-      prevSmall = null; stillSince = 0;
-      setStatus('Inquadra la lista degli ingredienti e tieni fermo il telefono.');
-      loopTimer = setInterval(watch, 160);
+      prevSmall = null; avgMotion = 99; stillSince = 0;
+      setStatus('Inquadra la lista degli ingredienti dentro il riquadro e tieni fermo il telefono. Oppure premi “Scatta ora”.');
+      loopTimer = setInterval(watch, 200);
     }).catch(function (err) {
       var denied = err && (err.name === 'NotAllowedError' || err.name === 'SecurityError');
       setStatus(denied
@@ -117,22 +122,34 @@
     $('viewfinder').className = 'viewfinder';
     $('btn-start').hidden = false; $('btn-shot').hidden = true; $('btn-stop').hidden = true;
     $('hold').className = 'hold'; $('hold-bar').style.width = '0';
+    setDiag('');
   }
 
-  var small = document.createElement('canvas'); small.width = 80; small.height = 60;
+  // porzione del video che si vede dentro il riquadro tratteggiato (il video e' ritagliato con "cover")
+  function guideRect(v) {
+    var box = $('viewfinder').getBoundingClientRect(), cw = box.width, ch = box.height;
+    var vw = v.videoWidth, vh = v.videoHeight;
+    var sc = Math.max(cw / vw, ch / vh), ox = (vw * sc - cw) / 2, oy = (vh * sc - ch) / 2;
+    var gx = cw * 0.05, gy = ch * 0.08, gw = cw * 0.90, gh = ch * 0.84;
+    var r = { sx: (gx + ox) / sc, sy: (gy + oy) / sc, sw: gw / sc, sh: gh / sc };
+    r.sx = Math.max(0, r.sx); r.sy = Math.max(0, r.sy);
+    r.sw = Math.min(vw - r.sx, r.sw); r.sh = Math.min(vh - r.sy, r.sh);
+    return r;
+  }
+
+  var small = document.createElement('canvas'); small.width = 48; small.height = 36;
   var sctx = small.getContext('2d', { willReadFrequently: true });
   var mid = document.createElement('canvas'); mid.width = 320; mid.height = 240;
   var mctx = mid.getContext('2d', { willReadFrequently: true });
 
-  function sharpness() { // varianza del laplaciano sulla parte centrale
-    var vid = $('video');
-    mctx.drawImage(vid, 0, 0, mid.width, mid.height);
-    var d = mctx.getImageData(40, 30, 240, 180).data, w = 240, h = 180;
-    var g = new Float32Array(w * h), i;
-    for (i = 0; i < w * h; i++) g[i] = d[i * 4] * 0.299 + d[i * 4 + 1] * 0.587 + d[i * 4 + 2] * 0.114;
+  function sharpness(vid, g) { // varianza del laplaciano sul riquadro
+    mctx.drawImage(vid, g.sx, g.sy, g.sw, g.sh, 0, 0, mid.width, mid.height);
+    var w = mid.width, h = mid.height, d = mctx.getImageData(0, 0, w, h).data;
+    var gr = new Float32Array(w * h), i;
+    for (i = 0; i < w * h; i++) gr[i] = d[i * 4] * 0.299 + d[i * 4 + 1] * 0.587 + d[i * 4 + 2] * 0.114;
     var sum = 0, sum2 = 0, n = 0, x, y, lap;
     for (y = 1; y < h - 1; y++) for (x = 1; x < w - 1; x++) {
-      lap = 4 * g[y * w + x] - g[y * w + x - 1] - g[y * w + x + 1] - g[(y - 1) * w + x] - g[(y + 1) * w + x];
+      lap = 4 * gr[y * w + x] - gr[y * w + x - 1] - gr[y * w + x + 1] - gr[(y - 1) * w + x] - gr[(y + 1) * w + x];
       sum += lap; sum2 += lap * lap; n++;
     }
     var mean = sum / n; return sum2 / n - mean * mean;
@@ -141,19 +158,22 @@
   function watch() {
     var vid = $('video');
     if (busy || !stream || vid.readyState < 2 || !vid.videoWidth) return;
-    sctx.drawImage(vid, 0, 0, small.width, small.height);
+    var g = guideRect(vid);
+    sctx.drawImage(vid, g.sx, g.sy, g.sw, g.sh, 0, 0, small.width, small.height);
     var d = sctx.getImageData(0, 0, small.width, small.height).data;
     var cur = new Uint8Array(small.width * small.height), i;
     for (i = 0; i < cur.length; i++) cur[i] = (d[i * 4] * 0.299 + d[i * 4 + 1] * 0.587 + d[i * 4 + 2] * 0.114) | 0;
-    var motion = 99;
+    var motion = 30;
     if (prevSmall) { var s = 0; for (i = 0; i < cur.length; i++) s += Math.abs(cur[i] - prevSmall[i]); motion = s / cur.length; }
     prevSmall = cur;
+    avgMotion = avgMotion > 90 ? motion : avgMotion * 0.5 + motion * 0.5; // media mobile: un tremolio isolato non azzera tutto
+    var sharp = sharpness(vid, g);
     var now = Date.now();
-    var still = motion < MOTION_MAX;
-    if (!still || now - lastCaptureAt < 2500) { stillSince = 0; setHold(0); return; }
+    setDiag('movimento ' + avgMotion.toFixed(1) + ' (max ' + MOTION_MAX + ') · nitidezza ' + Math.round(sharp) + ' (min ' + SHARP_MIN + ')');
+    if (now - lastCaptureAt < 2500) return;
+    if (avgMotion >= MOTION_MAX) { stillSince = 0; setHold(0); setStatus('Tieni il telefono più fermo, oppure premi “Scatta ora”.'); return; }
+    if (sharp < SHARP_MIN) { stillSince = 0; setHold(0); setStatus('Avvicinati all\'etichetta o aspetta che si metta a fuoco. Oppure premi “Scatta ora”.'); return; }
     if (!stillSince) stillSince = now;
-    var sharp = sharpness();
-    if (sharp < SHARP_MIN) { stillSince = now; setHold(0); setStatus('Avvicinati o aspetta che si metta a fuoco…'); return; }
     var p = Math.min(1, (now - stillSince) / HOLD_MS);
     setHold(p);
     setStatus('Tieni fermo…');
@@ -166,14 +186,16 @@
 
   /* ---------- acquisizione e pre-elaborazione ---------- */
   var work = $('work');
-  function prepare(src, w, h) {
-    var max = 2000, k = Math.min(1, max / Math.max(w, h));
-    work.width = Math.round(w * k); work.height = Math.round(h * k);
+  // ritaglia la zona (sx,sy,sw,sh), la porta a una risoluzione adatta alla lettura e aumenta il contrasto
+  function prepare(src, sx, sy, sw, sh) {
+    var k = sw < 1600 ? Math.min(2, 1600 / sw) : (sw > 2400 ? 2400 / sw : 1);
+    work.width = Math.max(1, Math.round(sw * k)); work.height = Math.max(1, Math.round(sh * k));
     var c = work.getContext('2d', { willReadFrequently: true });
-    c.drawImage(src, 0, 0, work.width, work.height);
+    c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+    c.drawImage(src, sx, sy, sw, sh, 0, 0, work.width, work.height);
     var img = c.getImageData(0, 0, work.width, work.height), d = img.data, n = d.length / 4, i;
     var hist = new Uint32Array(256);
-    for (i = 0; i < n; i++) { var g = (d[i * 4] * 0.299 + d[i * 4 + 1] * 0.587 + d[i * 4 + 2] * 0.114) | 0; d[i * 4] = g; hist[g]++; }
+    for (i = 0; i < n; i++) { var gr = (d[i * 4] * 0.299 + d[i * 4 + 1] * 0.587 + d[i * 4 + 2] * 0.114) | 0; d[i * 4] = gr; hist[gr]++; }
     var lo = 0, hi = 255, acc = 0;
     for (i = 0; i < 256; i++) { acc += hist[i]; if (acc > n * 0.02) { lo = i; break; } }
     acc = 0;
@@ -188,19 +210,23 @@
   }
   function capture() {
     var v = $('video');
-    if (!v.videoWidth) return;
+    if (!v.videoWidth || busy) return;
     $('viewfinder').className = 'viewfinder live frozen';
-    var cv = prepare(v, v.videoWidth, v.videoHeight);
+    var g = guideRect(v);
+    var cv = prepare(v, g.sx, g.sy, g.sw, g.sh);
     lastCaptureAt = Date.now();
-    readImage(cv);
+    readImage(cv, '6'); // un solo blocco di testo
   }
 
   /* ---------- OCR ---------- */
-  var workerPromise = null;
+  var workerPromise = null, workerLang = null;
   function base(p) { return new URL(p, location.href).href; }
   function getWorker() {
-    if (workerPromise) return workerPromise;
-    workerPromise = Tesseract.createWorker('ita', 1, {
+    var lang = profile.lang || 'spa+ita';
+    if (workerPromise && workerLang === lang) return workerPromise;
+    if (workerPromise) { workerPromise.then(function (w) { return w.terminate(); }).catch(function () {}); }
+    workerLang = lang;
+    var p = Tesseract.createWorker(lang, 1, {
       workerPath: base('vendor/worker.min.js'),
       corePath: base('vendor/'),
       langPath: base('vendor/lang'),
@@ -210,38 +236,40 @@
         else if (/load|init/.test(m.status || '')) { setProgress(0.05 + 0.1 * (m.progress || 0), 'Preparo il lettore (la prima volta ci mette un po\')…'); }
       }
     });
-    workerPromise.catch(function () { workerPromise = null; });
-    return workerPromise;
+    workerPromise = p;
+    p.catch(function () { if (workerPromise === p) workerPromise = null; });
+    return p;
   }
   function setProgress(p, text) {
     $('progress-bar').style.width = Math.round(Math.max(0, Math.min(1, p)) * 100) + '%';
     if (text) $('progress-text').textContent = text;
   }
 
-  function readImage(canvas) {
+  function readImage(canvas, psm) {
     if (busy) return;
     busy = true;
     $('scan-input').hidden = true; $('result').hidden = true; $('progress').hidden = false;
     setProgress(0.02, 'Preparo il lettore…');
-    getWorker().then(function (w) { return w.recognize(canvas); })
-      .then(function (res) {
-        busy = false; $('progress').hidden = true;
-        showResult((res && res.data && res.data.text) || '');
-      })
-      .catch(function (err) {
-        busy = false; $('progress').hidden = true; $('scan-input').hidden = false;
-        $('viewfinder').className = stream ? 'viewfinder live' : 'viewfinder';
-        setStatus('La lettura non è riuscita (' + (err && (err.message || err)) + '). Riprova o usa “Scrivi gli ingredienti”.');
-      });
+    getWorker().then(function (w) {
+      return w.setParameters({ tessedit_pageseg_mode: psm || '3', preserve_interword_spaces: '1' })
+        .then(function () { return w.recognize(canvas); });
+    }).then(function (res) {
+      busy = false; $('progress').hidden = true;
+      showResult((res && res.data && res.data.text) || '');
+    }).catch(function (err) {
+      busy = false; $('progress').hidden = true; $('scan-input').hidden = false;
+      $('viewfinder').className = stream ? 'viewfinder live' : 'viewfinder';
+      setStatus('La lettura non è riuscita (' + (err && (err.message || err)) + '). Riprova o usa “Scrivi gli ingredienti”.');
+    });
   }
 
   function readFile(file) {
     if (!file) return;
     var url = URL.createObjectURL(file), img = new Image();
     img.onload = function () {
-      var cv = prepare(img, img.naturalWidth, img.naturalHeight);
+      var cv = prepare(img, 0, 0, img.naturalWidth, img.naturalHeight);
       URL.revokeObjectURL(url);
-      readImage(cv);
+      readImage(cv, '3');
     };
     img.onerror = function () { URL.revokeObjectURL(url); setStatus('Non riesco ad aprire questa immagine.'); };
     img.src = url;
@@ -345,6 +373,7 @@
     $('btn-paste').addEventListener('click', function () { $('paste-box').hidden = !$('paste-box').hidden; });
     $('btn-paste-go').addEventListener('click', function () { showResult($('paste-text').value); });
     $('celiachia').addEventListener('change', function (e) { profile.celiachia = e.target.checked; refreshThermos(); saveProfile(); onProfileChanged(); });
+    $('lang').addEventListener('change', function (e) { profile.lang = e.target.value; saveProfile(); });
 
     $('btn-copy').addEventListener('click', function () {
       var ta = $('profile-json');

@@ -1,9 +1,9 @@
 /* Service worker: tiene in memoria l'app per usarla anche senza rete */
-var CACHE = 'check-intolleranza-v1';
+var CACHE = 'check-intolleranza-v2';
 var SHELL = [
   './', 'index.html', 'style.css', 'app.js', 'rules.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
-  'vendor/tesseract.min.js', 'vendor/worker.min.js', 'vendor/lang/ita.traineddata.gz'
+  'vendor/tesseract.min.js', 'vendor/worker.min.js', 'vendor/lang/ita.traineddata.gz', 'vendor/lang/spa.traineddata.gz'
 ];
 
 self.addEventListener('install', function (e) {
