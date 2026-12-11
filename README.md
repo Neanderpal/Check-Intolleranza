@@ -13,3 +13,4 @@ Strumento di supporto, non sostituisce il parere di un medico o di un dietista.
 ## Pubblicazione con GitHub Pages
 Settings → Pages → Source: "Deploy from a branch" → Branch: main, cartella "/ (root)" → Save.
 L'indirizzo compare nella stessa pagina dopo un paio di minuti.
+
