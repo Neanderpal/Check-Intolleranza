@@ -28,11 +28,29 @@
   <!-- ===================== SCANSIONE ===================== -->
   <section id="view-scan" role="tabpanel" aria-labelledby="tab-scan">
     <div id="scan-input">
-      <p class="lead">Fotografa la lista degli ingredienti da vicino, con buona luce e il testo ben a fuoco.</p>
-      <label class="filebtn bigcam">&#128247; Fotografa l'etichetta
-        <input type="file" id="file-cam" accept="image/*" capture="environment">
-      </label>
+      <p class="lead">Inquadra la lista degli ingredienti. Pizzica con due dita sul riquadro per allargarlo o stringerlo.</p>
+      <div class="viewfinder" id="viewfinder">
+        <video id="video" playsinline muted autoplay></video>
+        <div class="guide" aria-hidden="true"></div>
+        <div class="hold" id="hold" aria-hidden="true"><span id="hold-bar"></span></div>
+        <div class="vf-empty" id="vf-empty">
+          <p>Premi "Avvia fotocamera" e inquadra la lista degli ingredienti sulla confezione.</p>
+        </div>
+      </div>
+      <p id="diag" class="diag" aria-hidden="true"></p>
+      <p class="small pinch-hint">Pizzico in orizzontale: cambia la larghezza. In verticale: l'altezza. Stringi il riquadro attorno alla sola lista degli ingredienti.</p>
+      <div class="actions">
+        <button id="btn-start" class="primary">Avvia fotocamera</button>
+        <button id="btn-shot" class="primary" hidden>Scatta ora</button>
+        <button id="btn-stop" class="ghost" hidden>Spegni</button>
+      </div>
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+
+      <p class="small or">Oppure</p>
       <div class="alt">
+        <label class="filebtn">&#128247; Fotocamera del telefono
+          <input type="file" id="file-cam" accept="image/*" capture="environment">
+        </label>
         <label class="filebtn">Scegli una foto
           <input type="file" id="file" accept="image/*">
         </label>
@@ -43,33 +61,6 @@
         <textarea id="paste-text" rows="5" placeholder="Ingredienti: farina de trigo, azúcar, leche…"></textarea>
         <button id="btn-paste-go" class="primary">Controlla</button>
       </div>
-      <p id="status" class="status" role="status" aria-live="polite"></p>
-
-      <details class="box" id="live-box">
-        <summary>Mirino in diretta (sperimentale)</summary>
-        <p class="small">Usa la fotocamera dentro la pagina: comoda ma meno nitida della fotocamera del telefono.</p>
-        <div class="viewfinder" id="viewfinder">
-          <video id="video" playsinline muted autoplay></video>
-          <div class="guide" aria-hidden="true"></div>
-          <div class="hold" id="hold" aria-hidden="true"><span id="hold-bar"></span></div>
-          <div class="vf-empty" id="vf-empty">
-            <p>Inquadra la lista degli ingredienti sulla confezione.</p>
-          </div>
-        </div>
-        <p id="diag" class="diag" aria-hidden="true"></p>
-        <div class="guide-ctl">
-          <label>Larghezza del riquadro <output id="gw-out"></output>
-            <input type="range" id="gw" min="30" max="100" step="5"></label>
-          <label>Altezza del riquadro <output id="gh-out"></output>
-            <input type="range" id="gh" min="15" max="90" step="5"></label>
-          <p class="small">Stringi il riquadro attorno alla sola lista degli ingredienti.</p>
-        </div>
-        <div class="actions">
-          <button id="btn-start" class="primary">Avvia fotocamera</button>
-          <button id="btn-shot" class="primary" hidden>Scatta ora</button>
-          <button id="btn-stop" class="ghost" hidden>Spegni</button>
-        </div>
-      </details>
     </div>
 
     <div id="progress" hidden>
@@ -95,17 +86,6 @@
       </select>
       <p class="small">Serve per leggere bene il testo. Le regole riconoscono comunque ingredienti in spagnolo e in italiano.</p>
     </div>
-
-    <details class="box">
-      <summary>Salva o trasferisci il profilo</summary>
-      <p class="small">Il profilo è salvato solo su questo telefono. Per spostarlo su un altro dispositivo, copia questo testo e incollalo lì.</p>
-      <textarea id="profile-json" rows="3" spellcheck="false"></textarea>
-      <div class="actions">
-        <button id="btn-copy" class="secondary">Copia</button>
-        <button id="btn-import" class="secondary">Importa</button>
-      </div>
-      <p id="profile-msg" class="small" role="status"></p>
-    </details>
 
     <details class="box">
       <summary>Come ragionano i bollini</summary>

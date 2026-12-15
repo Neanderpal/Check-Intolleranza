@@ -119,3 +119,8 @@ select{width:100%;font:16px inherit;padding:10px 12px;border-radius:12px;border:
 #scan-input .lead{margin-bottom:10px}
 
 .v-D{background:var(--y-bg);border-color:var(--y)} .v-D .dot{background:var(--y)}
+
+.viewfinder{touch-action:none;-webkit-user-select:none;user-select:none}
+.pinch-hint{margin:6px 0 10px}
+.or{text-align:center;margin:18px 0 8px}
+.diag{margin-top:8px}

@@ -43,15 +43,42 @@
     profile.guideW = isFinite(gw) && gw >= 30 && gw <= 100 ? gw : 85;
     profile.guideH = isFinite(gh) && gh >= 15 && gh <= 90 ? gh : 40;
   }
+  // pizzico con due dita sul mirino: in orizzontale cambia la larghezza del riquadro, in verticale l'altezza
+  function setupPinch() {
+    var vf = $('viewfinder'), pts = {}, start = null;
+    function list() { return Object.keys(pts).map(function (k) { return pts[k]; }); }
+    function span() {
+      var a = list();
+      return { dx: Math.abs(a[0].x - a[1].x), dy: Math.abs(a[0].y - a[1].y) };
+    }
+    function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+    vf.addEventListener('pointerdown', function (e) {
+      pts[e.pointerId] = { x: e.clientX, y: e.clientY };
+      try { vf.setPointerCapture(e.pointerId); } catch (err) { /* ok */ }
+      if (list().length === 2) { var s0 = span(); start = { dx: s0.dx, dy: s0.dy, w: profile.guideW, h: profile.guideH }; }
+    });
+    vf.addEventListener('pointermove', function (e) {
+      if (!pts[e.pointerId]) return;
+      pts[e.pointerId] = { x: e.clientX, y: e.clientY };
+      if (!start || list().length !== 2) return;
+      var s1 = span();
+      if (start.dx >= 40) profile.guideW = Math.round(clamp(start.w * s1.dx / start.dx, 30, 100));
+      if (start.dy >= 40) profile.guideH = Math.round(clamp(start.h * s1.dy / start.dy, 15, 90));
+      applyGuide();
+    });
+    function end(e) {
+      delete pts[e.pointerId];
+      if (start && list().length < 2) { start = null; saveProfile(); }
+    }
+    ['pointerup', 'pointercancel'].forEach(function (n) { vf.addEventListener(n, end); });
+  }
+
   function applyGuide() {
     var vf = $('viewfinder');
     vf.style.setProperty('--gw', profile.guideW + '%'); vf.style.setProperty('--gh', profile.guideH + '%');
-    $('gw').value = profile.guideW; $('gh').value = profile.guideH;
-    $('gw-out').textContent = profile.guideW + '%'; $('gh-out').textContent = profile.guideH + '%';
   }
   function saveProfile() {
     try { localStorage.setItem(STORE_KEY, JSON.stringify(profile)); hadSaved = true; } catch (e) { /* ignora */ }
-    $('profile-json').value = JSON.stringify(profile);
   }
 
   function buildThermos() {
@@ -429,7 +456,6 @@
   /* ---------- eventi ---------- */
   function init() {
     loadProfile(); buildThermos(); refreshThermos(); applyGuide();
-    $('profile-json').value = JSON.stringify(profile);
 
     $('tab-scan').addEventListener('click', function () { showTab('scan'); });
     $('tab-profile').addEventListener('click', function () { showTab('profile'); });
@@ -439,23 +465,10 @@
     function onFile(e) { var f = e.target.files && e.target.files[0]; e.target.value = ''; readFile(f); }
     $('file').addEventListener('change', onFile);
     $('file-cam').addEventListener('change', onFile);
-    $('live-box').addEventListener('toggle', function () { if (!this.open) { stopCamera(); setStatus(''); } });
+    setupPinch();
     $('btn-paste').addEventListener('click', function () { $('paste-box').hidden = !$('paste-box').hidden; });
     $('btn-paste-go').addEventListener('click', function () { showResult($('paste-text').value); });
     $('lang').addEventListener('change', function (e) { profile.lang = e.target.value; saveProfile(); });
-    $('gw').addEventListener('input', function (e) { profile.guideW = Number(e.target.value); applyGuide(); saveProfile(); });
-    $('gh').addEventListener('input', function (e) { profile.guideH = Number(e.target.value); applyGuide(); saveProfile(); });
-
-    $('btn-copy').addEventListener('click', function () {
-      var ta = $('profile-json');
-      var done = function () { $('profile-msg').textContent = 'Copiato.'; };
-      try { navigator.clipboard.writeText(ta.value).then(done, function () { ta.select(); document.execCommand('copy'); done(); }); }
-      catch (e) { ta.select(); try { document.execCommand('copy'); done(); } catch (e2) { $('profile-msg').textContent = 'Seleziona e copia il testo a mano.'; } }
-    });
-    $('btn-import').addEventListener('click', function () {
-      try { applyProfile(JSON.parse($('profile-json').value)); refreshThermos(); applyGuide(); saveProfile(); onProfileChanged(); $('profile-msg').textContent = 'Profilo importato.'; }
-      catch (e) { $('profile-msg').textContent = 'Il testo non è un profilo valido.'; }
-    });
 
     document.addEventListener('visibilitychange', function () { if (document.hidden) stopCamera(); });
     if (!hadSaved) showTab('profile');
