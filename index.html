@@ -82,7 +82,7 @@
 
   <!-- ===================== PROFILO ===================== -->
   <section id="view-profile" role="tabpanel" aria-labelledby="tab-profile" hidden>
-    <p class="lead">Regola quanto sei sensibile. Sotto il 25% l'intolleranza viene ignorata; tra il 25% e il 50% valgono le regole blande; sopra il 50% le regole strette.</p>
+    <p class="lead">Per ogni intolleranza scegli uno di 5 livelli, da Neutrale (la ignoro) ad Allergico (evito tutto, comprese le tracce "può contenere").</p>
 
     <div id="thermos"></div>
 
@@ -95,11 +95,6 @@
       </select>
       <p class="small">Serve per leggere bene il testo. Le regole riconoscono comunque ingredienti in spagnolo e in italiano.</p>
     </div>
-
-    <label class="check">
-      <input type="checkbox" id="celiachia">
-      <span>Celiachia diagnosticata (il glutine vale sempre come “stretto”)</span>
-    </label>
 
     <details class="box">
       <summary>Salva o trasferisci il profilo</summary>
@@ -118,7 +113,9 @@
         <li><b>Verde:</b> non ho trovato ingredienti problematici per il tuo profilo.</li>
         <li><b>Giallo:</b> c'è qualcosa da valutare (ingrediente dubbio, non classificato o che dipende dalla tua tolleranza).</li>
         <li><b>Rosso:</b> contiene ingredienti da evitare secondo il tuo profilo.</li>
+        <li><b>Punto interrogativo:</b> ho letto troppe parole poco chiare, quindi il verde o il giallo non sono affidabili. Correggi il testo o rifai la foto.</li>
         <li>Il bollino generale è il peggiore tra quelli delle tue intolleranze.</li>
+        <li>Le avvertenze "può contenere tracce di…": rosse solo per il livello Allergico, gialle per Molto intollerante, ignorate sotto.</li>
         <li>Le etichette non dicono quanto fruttosio o lattosio c'è: il verde non vuol dire “sicuro”, solo “non ho trovato problemi”.</li>
       </ul>
     </details>

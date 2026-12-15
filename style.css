@@ -58,18 +58,21 @@ textarea{width:100%;font:15px/1.4 ui-monospace,Menlo,monospace;background:var(--
 .thermo h2{margin:0;font-size:18px}
 .thermo .val{font-weight:700;font-variant-numeric:tabular-nums}
 .thermo .lvl{display:inline-block;margin-top:4px;padding:2px 10px;border-radius:99px;font-size:13px;font-weight:700}
-.lvl.off{background:var(--line);color:var(--muted)}
-.lvl.mild{background:var(--y-bg);color:var(--y)}
-.lvl.strict{background:var(--r-bg);color:var(--r)}
+.lvl.lv0{background:var(--line);color:var(--muted)}
+.lvl.lv1{background:var(--y-bg);color:var(--y)}
+.lvl.lv2{background:var(--y-bg);color:var(--y)}
+.lvl.lv3{background:var(--r-bg);color:var(--r)}
+.lvl.lv4{background:var(--r);color:#fff}
+.thermo .hint{margin:6px 0 0}
 .thermo input[type=range]{width:100%;margin:12px 0 2px;height:28px;-webkit-appearance:none;appearance:none;background:transparent}
 .thermo input[type=range]::-webkit-slider-runnable-track{height:14px;border-radius:99px;
-  background:linear-gradient(90deg,var(--off) 0 25%,var(--y) 25% 50%,var(--r) 50% 100%)}
+  background:linear-gradient(90deg,var(--off) 0 20%,#f1d98a 20% 40%,var(--y) 40% 60%,#d9692b 60% 80%,var(--r) 80% 100%)}
 .thermo input[type=range]::-moz-range-track{height:14px;border-radius:99px;
-  background:linear-gradient(90deg,var(--off) 0 25%,var(--y) 25% 50%,var(--r) 50% 100%)}
+  background:linear-gradient(90deg,var(--off) 0 20%,#f1d98a 20% 40%,var(--y) 40% 60%,#d9692b 60% 80%,var(--r) 80% 100%)}
 .thermo input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;margin-top:-8px;border-radius:50%;background:#fff;border:3px solid var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.35)}
 .thermo input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:#fff;border:3px solid var(--ink)}
 .scale{display:flex;font-size:12px;color:var(--muted)}
-.scale span:nth-child(1){width:25%}.scale span:nth-child(2){width:25%}.scale span:nth-child(3){flex:1;text-align:right}
+.scale{justify-content:space-between}.scale span{flex:none;font-size:11px}
 .check{display:flex;gap:10px;align-items:flex-start;margin:14px 2px}
 .check input{width:22px;height:22px;margin-top:2px}
 .box{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:12px 16px;margin:12px 0}
@@ -114,3 +117,5 @@ select{width:100%;font:16px inherit;padding:10px 12px;border-radius:12px;border:
 
 .filebtn.bigcam{background:var(--brand);color:var(--brand-ink);border-color:var(--brand);font-size:19px;padding:18px 16px;justify-content:center;width:100%;margin:6px 0 10px;position:relative}
 #scan-input .lead{margin-bottom:10px}
+
+.v-D{background:var(--y-bg);border-color:var(--y)} .v-D .dot{background:var(--y)}

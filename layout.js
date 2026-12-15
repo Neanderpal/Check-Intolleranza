@@ -61,6 +61,7 @@
             }
           }
         }
+        if (/^\S+\s+d[ei]\s+orig/i.test(fold(text))) return;   // slogan tipo "ingredientes de origen vegetal"
         cands.push({ text: text });
       });
     });

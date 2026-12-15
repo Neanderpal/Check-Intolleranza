@@ -3,17 +3,24 @@
   'use strict';
 
   var $ = function (id) { return document.getElementById(id); };
-  var STORE_KEY = 'ci.profile.v1';
+  var STORE_KEY = 'ci.profile.v2';
   var LANGS = ['spa+ita', 'spa', 'ita'];
   var INTOLS = [
     { key: 'fruttosio', name: 'Fruttosio' },
     { key: 'lattosio', name: 'Lattosio' },
     { key: 'glutine', name: 'Glutine' }
   ];
-  var LEVEL_TXT = { off: 'Ignorata', mild: 'Regole blande', strict: 'Regole strette' };
+  var LEVEL_NAMES = Rules.LEVEL_NAMES;
+  var LEVEL_HINT = [
+    'Non controllo questa intolleranza.',
+    'Evito solo gli ingredienti più problematici.',
+    'Evito gli ingredienti problematici, tollero i casi limite.',
+    'Evito anche i casi dubbi. Le tracce ("può contenere") sono un giallo.',
+    'Evito tutto, comprese le tracce ("può contenere"), che diventano rosse.'
+  ];
 
   /* ---------- profilo ---------- */
-  var profile = { fruttosio: 0, lattosio: 0, glutine: 0, celiachia: false, lang: 'spa+ita', guideW: 85, guideH: 40 };
+  var profile = { fruttosio: 0, lattosio: 0, glutine: 0, lang: 'spa+ita', guideW: 85, guideH: 40 };
   var hadSaved = false;
 
   function loadProfile() {
@@ -25,9 +32,12 @@
   function applyProfile(p) {
     INTOLS.forEach(function (i) {
       var v = Number(p && p[i.key]);
-      profile[i.key] = isFinite(v) ? Math.max(0, Math.min(100, Math.round(v / 5) * 5)) : 0;
+      if (!isFinite(v)) v = 0;
+      if (v > 4) v = v < 25 ? 0 : (v <= 50 ? 2 : 3);       // profilo vecchio, in percentuale
+      profile[i.key] = Math.max(0, Math.min(4, Math.round(v)));
     });
-    profile.celiachia = !!(p && p.celiachia);
+    if (p && p.celiachia) profile.glutine = 4;                // vecchio "celiachia diagnosticata"
+    delete profile.celiachia;
     profile.lang = (p && LANGS.indexOf(p.lang) >= 0) ? p.lang : 'spa+ita';
     var gw = Number(p && p.guideW), gh = Number(p && p.guideH);
     profile.guideW = isFinite(gw) && gw >= 30 && gw <= 100 ? gw : 85;
@@ -54,12 +64,13 @@
       var val = document.createElement('span'); val.className = 'val'; val.id = 'val-' + i.key;
       row.appendChild(h); row.appendChild(val);
       var lvl = document.createElement('span'); lvl.id = 'lvl-' + i.key;
+      var hint = document.createElement('p'); hint.className = 'small hint'; hint.id = 'hint-' + i.key;
       var rng = document.createElement('input');
-      rng.type = 'range'; rng.min = 0; rng.max = 100; rng.step = 5; rng.id = 'rng-' + i.key;
+      rng.type = 'range'; rng.min = 0; rng.max = 4; rng.step = 1; rng.id = 'rng-' + i.key;
       rng.setAttribute('aria-label', 'Livello di intolleranza al ' + i.key.toLowerCase());
       var scale = document.createElement('div'); scale.className = 'scale';
-      ['ignorata', 'blanda', 'stretta'].forEach(function (t) { var s = document.createElement('span'); s.textContent = t; scale.appendChild(s); });
-      box.appendChild(row); box.appendChild(lvl); box.appendChild(rng); box.appendChild(scale);
+      ['neutrale', 'leggero', 'intollerante', 'molto', 'allergico'].forEach(function (t) { var s = document.createElement('span'); s.textContent = t; scale.appendChild(s); });
+      box.appendChild(row); box.appendChild(lvl); box.appendChild(hint); box.appendChild(rng); box.appendChild(scale);
       host.appendChild(box);
       rng.addEventListener('input', function () {
         profile[i.key] = Number(rng.value); refreshThermos(); saveProfile(); onProfileChanged();
@@ -68,15 +79,14 @@
   }
   function refreshThermos() {
     INTOLS.forEach(function (i) {
-      $('rng-' + i.key).value = profile[i.key];
-      $('val-' + i.key).textContent = profile[i.key] + '%';
       var level = Rules.levelOf(profile[i.key]);
-      var forced = i.key === 'glutine' && profile.celiachia;
+      $('rng-' + i.key).value = level;
+      $('val-' + i.key).textContent = '';
       var el = $('lvl-' + i.key);
-      el.textContent = forced ? 'Regole strette (celiachia)' : LEVEL_TXT[level];
-      el.className = 'lvl ' + (forced ? 'strict' : level);
+      el.textContent = LEVEL_NAMES[level];
+      el.className = 'lvl lv' + level;
+      $('hint-' + i.key).textContent = LEVEL_HINT[level];
     });
-    $('celiachia').checked = profile.celiachia;
     $('lang').value = profile.lang;
   }
   function onProfileChanged() { if (lastText !== null) showResult(lastText, lastRaw); }
@@ -196,15 +206,23 @@
   /* ---------- acquisizione e pre-elaborazione ---------- */
   var work = $('work');
   // ritaglia la zona (sx,sy,sw,sh), la porta a una risoluzione adatta alla lettura e aumenta il contrasto
-  function prepare(src, sx, sy, sw, sh) {
+  // opt: { mode: 'lum' | 'min' | 'blue', rel: moltiplicatore della scala }
+  function prepare(src, sx, sy, sw, sh, opt) {
+    opt = opt || {};
     var k = sw < 1600 ? Math.min(2, 1600 / sw) : (sw > 2400 ? 2400 / sw : 1);
+    if (opt.rel) k = Math.min(k * opt.rel, 2600 / sw);   // piccole variazioni di scala cambiano la segmentazione del lettore
     work.width = Math.max(1, Math.round(sw * k)); work.height = Math.max(1, Math.round(sh * k));
     var c = work.getContext('2d', { willReadFrequently: true });
     c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
     c.drawImage(src, sx, sy, sw, sh, 0, 0, work.width, work.height);
     var img = c.getImageData(0, 0, work.width, work.height), d = img.data, n = d.length / 4, i;
     var hist = new Uint32Array(256);
-    for (i = 0; i < n; i++) { var gr = (d[i * 4] * 0.299 + d[i * 4 + 1] * 0.587 + d[i * 4 + 2] * 0.114) | 0; d[i * 4] = gr; hist[gr]++; }
+    var mode = opt.mode || 'lum';
+    for (i = 0; i < n; i++) {
+      var r0 = d[i * 4], g0 = d[i * 4 + 1], b0 = d[i * 4 + 2];
+      var gr = mode === 'min' ? Math.min(r0, g0, b0) : (mode === 'blue' ? b0 : ((r0 * 0.299 + g0 * 0.587 + b0 * 0.114) | 0));
+      d[i * 4] = gr; hist[gr]++;
+    }
     var lo = 0, hi = 255, acc = 0;
     for (i = 0; i < 256; i++) { acc += hist[i]; if (acc > n * 0.02) { lo = i; break; } }
     acc = 0;
@@ -222,9 +240,10 @@
     if (!v.videoWidth || busy) return;
     $('viewfinder').className = 'viewfinder live frozen';
     var g = guideRect(v);
-    var cv = prepare(v, g.sx, g.sy, g.sw, g.sh);
+    var snap = document.createElement('canvas'); snap.width = Math.round(g.sw); snap.height = Math.round(g.sh);
+    snap.getContext('2d').drawImage(v, g.sx, g.sy, g.sw, g.sh, 0, 0, snap.width, snap.height);
     lastCaptureAt = Date.now();
-    readImage(cv, '3');
+    readImage(snap, '3');
   }
 
   /* ---------- OCR ---------- */
@@ -241,7 +260,7 @@
       langPath: base('vendor/lang'),
       logger: function (m) {
         if (!m) return;
-        if (m.status === 'recognizing text') { setProgress(0.15 + 0.85 * (m.progress || 0), 'Sto leggendo l\'etichetta…'); }
+        if (m.status === 'recognizing text') { setProgress(0.15 + 0.85 * (m.progress || 0), curPass ? 'Sto rileggendo l\'etichetta (tentativo ' + (curPass + 1) + ')…' : 'Sto leggendo l\'etichetta…'); }
         else if (/load|init/.test(m.status || '')) { setProgress(0.05 + 0.1 * (m.progress || 0), 'Preparo il lettore (la prima volta ci mette un po\')…'); }
       }
     });
@@ -254,18 +273,50 @@
     if (text) $('progress-text').textContent = text;
   }
 
-  function readImage(canvas, psm) {
+  // legge la foto fino a 3 volte con scale e canali diversi (il lettore e' sensibile a piccoli cambi)
+  // e tiene quello in cui riconosco piu' ingredienti
+  var PASSES = [{ mode: 'lum' }, { mode: 'min', rel: 1.5 }, { mode: 'lum', rel: 1.2 }];
+  var curPass = 0;
+  function quality(p) {
+    var sc = Rules.scoreText(p.text || '');
+    return { known: sc.known, total: sc.total, q: sc.known * (p.mode === 'intestazione' ? 1.5 : 1) - (sc.total - sc.known) * 0.3 };
+  }
+  function good(p, q) { return p.mode === 'intestazione' && q.known >= 5 && q.known / Math.max(1, q.total) >= 0.7; }
+  // due candidati per ogni lettura: il paragrafo scelto dal layout e tutto il testo (cerca "Ingredientes:" da solo)
+  function candidates(picked) {
+    var arr = [picked], raw = picked.raw || '';
+    if (raw && raw !== picked.text) arr.push({ text: raw, mode: Rules.sectionize(raw).header ? 'intestazione' : 'tutto', raw: raw });
+    return arr;
+  }
+
+  function readImage(source, psm) {
     if (busy) return;
     busy = true;
     $('scan-input').hidden = true; $('result').hidden = true; $('progress').hidden = false;
     setProgress(0.02, 'Preparo il lettore…');
+    var best = null;
+    function pass(n, w) {
+      curPass = n;
+      var cv = prepare(source, 0, 0, source.naturalWidth || source.width, source.naturalHeight || source.height, PASSES[n]);
+      return w.recognize(cv, {}, { text: true, blocks: true }).then(function (res) {
+        var picked = Layout.pick((res && res.data) || {}, Rules), top = null;
+        candidates(picked).forEach(function (c) {
+          var q = quality(c);
+          if (!top || q.q > top.q.q) top = { picked: c, q: q };
+        });
+        if (window.CI_DEBUG) console.log('pass', n, JSON.stringify(PASSES[n]), JSON.stringify(top.q), top.picked.mode, 'RAW:', (picked.raw || '').slice(0, 400).replace(/\n/g, ' / '), 'DIM', cv.width, cv.height);
+        if (!best || top.q.q > best.q.q) best = top;
+        if (!good(top.picked, top.q) && n + 1 < PASSES.length) {
+          setProgress(0.15, 'Lettura difficile: provo un altro trattamento della foto…');
+          return pass(n + 1, w);
+        }
+      });
+    }
     getWorker().then(function (w) {
-      return w.setParameters({ tessedit_pageseg_mode: psm || '3', preserve_interword_spaces: '1' })
-        .then(function () { return w.recognize(canvas, {}, { text: true, blocks: true }); });
-    }).then(function (res) {
+      return w.setParameters({ tessedit_pageseg_mode: psm || '3', preserve_interword_spaces: '1' }).then(function () { return pass(0, w); });
+    }).then(function () {
       busy = false; $('progress').hidden = true;
-      var picked = Layout.pick((res && res.data) || {}, Rules);
-      showResult(picked.text || '', picked.raw);
+      showResult(best.picked.text || '', best.picked.raw);
     }).catch(function (err) {
       busy = false; $('progress').hidden = true; $('scan-input').hidden = false;
       $('viewfinder').className = stream ? 'viewfinder live' : 'viewfinder';
@@ -277,9 +328,8 @@
     if (!file) return;
     var url = URL.createObjectURL(file), img = new Image();
     img.onload = function () {
-      var cv = prepare(img, 0, 0, img.naturalWidth, img.naturalHeight);
-      URL.revokeObjectURL(url);
-      readImage(cv, '3');
+      readImage(img, '3');
+      setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
     };
     img.onerror = function () { URL.revokeObjectURL(url); setStatus('Non riesco ad aprire questa immagine.'); };
     img.src = url;
@@ -291,7 +341,8 @@
     G: { sym: '✓', title: 'Verde', sub: 'Non ho trovato ingredienti problematici per il tuo profilo.' },
     Y: { sym: '!', title: 'Giallo: da valutare', sub: 'C\'è qualcosa che dipende dalla tua tolleranza o che non riesco a classificare.' },
     R: { sym: '✕', title: 'Rosso: da evitare', sub: 'Contiene ingredienti problematici per il tuo profilo.' },
-    N: { sym: '–', title: 'Nessuna intolleranza attiva', sub: 'Alza almeno un termometro oltre il 25% nella scheda Profilo.' },
+    N: { sym: '–', title: 'Nessuna intolleranza attiva', sub: 'Imposta almeno un livello diverso da "Neutrale" nella scheda Profilo.' },
+    D: { sym: '?', title: 'Lettura dubbia', sub: 'Ho letto troppe parole poco chiare: non trovo problemi, ma non posso fidarmi. Correggi il testo qui sotto o rifai la foto da più vicino.' },
     U: { sym: '?', title: 'Non riesco a leggere', sub: 'Riprova con più luce, avvicinati e inquadra la lista degli ingredienti. Puoi anche correggere il testo qui sotto.' }
   };
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
@@ -316,9 +367,9 @@
       var b = res.byIntol[key], name = INTOLS.filter(function (i) { return i.key === key; })[0].name;
       var card = el('div', 'card');
       var h = el('h3'); h.appendChild(el('span', 'pill ' + b.color)); h.appendChild(document.createTextNode(name));
-      h.appendChild(el('span', 'lv', (key === 'glutine' && profile.celiachia) ? 'celiachia' : LEVEL_TXT[b.level].toLowerCase()));
+      h.appendChild(el('span', 'lv', LEVEL_NAMES[b.level].toLowerCase()));
       card.appendChild(h);
-      if (!b.items.length) card.appendChild(el('p', 'ok', res.overall === 'U' ? 'Nessun dato letto.' : 'Nessun ingrediente problematico trovato.'));
+      if (!b.items.length) card.appendChild(el('p', 'ok', res.overall === 'U' ? 'Nessun dato letto.' : (res.overall === 'D' ? 'Nessun problema trovato, ma la lettura è incerta.' : 'Nessun ingrediente problematico trovato.')));
       else {
         var ul = el('ul');
         b.items.sort(function (a, c) { return (c.color === 'R') - (a.color === 'R') || a.pos - c.pos; }).forEach(function (it) {
@@ -348,7 +399,7 @@
       nc.appendChild(nl); host.appendChild(nc);
     }
 
-    var det = el('details', 'box'); det.open = res.overall === 'U';
+    var det = el('details', 'box'); det.open = res.overall === 'U' || res.overall === 'D';
     det.appendChild(el('summary', null, 'Testo letto (puoi correggerlo)'));
     var ta = el('textarea'); ta.rows = 7; ta.value = text; ta.id = 'edit-text'; ta.spellcheck = false;
     det.appendChild(ta);
@@ -391,7 +442,6 @@
     $('live-box').addEventListener('toggle', function () { if (!this.open) { stopCamera(); setStatus(''); } });
     $('btn-paste').addEventListener('click', function () { $('paste-box').hidden = !$('paste-box').hidden; });
     $('btn-paste-go').addEventListener('click', function () { showResult($('paste-text').value); });
-    $('celiachia').addEventListener('change', function (e) { profile.celiachia = e.target.checked; refreshThermos(); saveProfile(); onProfileChanged(); });
     $('lang').addEventListener('change', function (e) { profile.lang = e.target.value; saveProfile(); });
     $('gw').addEventListener('input', function (e) { profile.guideW = Number(e.target.value); applyGuide(); saveProfile(); });
     $('gh').addEventListener('input', function (e) { profile.guideH = Number(e.target.value); applyGuide(); saveProfile(); });
