@@ -229,6 +229,30 @@ t('errori di lettura piccoli vengono corretti', () => {
   assert.strictEqual(r.byIntol.glutine.color, 'R');
 });
 
+
+// ---------- guanciale: "(origine Italia)" dentro l'elenco non lo chiude ----------
+const GUANCIALE = 'Prodotto e confezionato sottovuoto da: Fumagalli Industria Alimentari S.p.A. GUANCIALE STAGIONATO Ingredienti: Guanciale di suino (origine Italia), sale, destrosio, antiossidante: ascorbato di sodio, aromi, conservanti: nitrato di potassio e nitrito di sodio, aglio. Dichiarazione Nutrizionale Valori medi per 100g';
+t('guanciale: legge tutti i 9 ingredienti, verde per i livelli bassi', () => {
+  [P(1, 1, 1), P(2, 2, 2)].forEach(p => {
+    const r = A(GUANCIALE, p);
+    assert.strictEqual(r.overall, 'G', JSON.stringify(p));
+    assert.strictEqual(r.ingredients.length, 9, r.ingredients.map(i => i.text).join('|'));
+    assert.strictEqual(r.unclassified.length, 0, JSON.stringify(r.unclassified));
+  });
+});
+t('destrosio: verde per tutti, giallo per l\'allergico', () => {
+  assert.strictEqual(seq(FR, 'Ingredienti: destrosio'), 'GGGY');
+  assert.strictEqual(seq(FR, 'Ingredientes: dextrosa'), 'GGGY');
+});
+t('"origine" fuori dalle parentesi chiude la lista; "(prodotto in ...)" no', () => {
+  assert.strictEqual(Rules.sectionize('Ingredienti: farina, zucchero. Origine: Italia. Valori nutrizionali per 100 g').ingredients.trim(), 'farina, zucchero.');
+  assert.ok(/sale/.test(Rules.sectionize('Ingredienti: pomodoro (prodotto in Italia), sale. Prodotto in Spagna da XY').ingredients));
+});
+t('lista troncata a un solo ingrediente: avviso e lettura dubbia', () => {
+  const r = A('Ingredienti: Guanciale di suino confezionato, sale, destrosio, aglio, pepe, aromi', P(3, 3, 3));
+  assert.ok(r.notes.some(n => /più lunga/.test(n)) && r.doubtful, JSON.stringify(r.notes));
+});
+
 // ---------- SPAGNOLO ----------
 t('ES: harina de trigo = fruttosio verde (trigo col.1), glutine rosso', () => {
   const r = A('Ingredientes: harina de trigo, agua, sal', P(4, 0, 4));

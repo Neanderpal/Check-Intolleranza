@@ -218,7 +218,7 @@
     R('fr-sciroppo-glu', 'fruttosio', 'sciroppo di glucosio(?: di mais)?|sciroppo di mais|sciroppo di glucosio e sciroppo|jarabe de glucosa(?: de maiz)?|jarabe de maiz|sirope de glucosa|sirope de maiz|xarope de glucose|xarope de milho', 'Y', 'Y', 'Sciroppo di glucosio/mais: può contenere fruttosio o saccarosio in piccola quantità', {}),
     R('fr-zuccheri', 'fruttosio', 'zuccheri|azucares', 'Y', 'G', 'Zuccheri non specificati', {}),
     R('fr-sucralosio', 'fruttosio', 'sucralosio|sucralosa|e[ -]?955', 'Y', 'G', 'Sucralosio: può contenere tracce di fruttosio o saccarosio', {}),
-    R('fr-glucosio', 'fruttosio', 'glucosio|destrosio|destrinomaltosio|maltodestrin\\w+|zucchero di mais|glucosa|dextrosa|dextrinomaltosa|maltodextrinas?|azucar de maiz', 'G', 'G', 'Glucosio: ammesso', {}),
+    R('fr-glucosio', 'fruttosio', 'glucosio|destrosio|destrinomaltosio|maltodestrin\\w+|zucchero di mais|glucosa|dextrosa|dextrinomaltosa|maltodextrinas?|azucar de maiz', 'G', 'G', 'Glucosio: ammesso (giallo solo per il livello Allergico)', { lv: ['G', 'G', 'G', 'Y'] }),
     R('fr-permessi', 'fruttosio', 'acesulfam\\w*(?: k| potasico)?|e[ -]?950|aspartam\\w*|e[ -]?951|ciclamat\\w+|e[ -]?952|saccarin\\w+|sacarina|e[ -]?954|alitam\\w*|e[ -]?956|taumatina|e[ -]?957|neoesperidina\\w*|neohesperidina\\w*|e[ -]?959|glicosidi steviolici|glucosidos de esteviol|glucosidos de steviol|stevia|estevia|e[ -]?960', 'G', 'G', 'Dolcificante ammesso', {}),
     R('fr-dolcificanti', 'fruttosio', 'dolcificant[ei]|edulcorantes?', 'Y', 'G', 'Dolcificante non specificato', {}),
     R('fr-aromi', 'fruttosio', 'aromi|aroma|aromi naturali|aroma naturale|aromatizzant[ei]|aromas?|aromatizantes?', 'Y', 'G', 'Aromi non specificati (possono contenere zuccheri)', {})
@@ -320,13 +320,15 @@
   var MOD = /(^|[^a-z0-9])(concentrat\w*|concentrad\w*|succo|succhi|zumos?|jugos?|essiccat\w*|disidratat\w*|deshidratad\w*|desecad\w*|liofilizzat\w*|liofilizad\w*|sciroppat\w*|almibar|in polvere|en polvo|secch[ie]|secco|seccat\w*|secos?|secas?|candit\w*|confitad\w*|marmellat\w*|mermelada|confettur\w*|confitura)(?![a-z0-9])/;
 
   /* ---------- ingredienti neutri (non servono nella tabella del fruttosio) ---------- */
-  var NEUTRAL = new RegExp('^(?:acqua|agua|sale|sal|sale marino|sal marina|sale iodato|sal yodada|lievit\\w+|levadur\\w+|agenti lievitanti|gasificante|bicarbonato\\w*|carbonat\\w+|acid[oi] \\w+|acido \\w+|acidificant\\w*|acidulante|conservant\\w*|conservador\\w*|antiossidant\\w*|antioxidante|colorant\\w*|stabilizzant\\w*|estabilizant\\w*|estabilizador\\w*|emulsionant\\w*|emulgent\\w*|addensant\\w*|espesant\\w*|gelificant\\w*|gelificante|regolator\\w*|regulador\\w*|correttor\\w*|corrector\\w*|esaltator\\w*|potenciador\\w*|antiagglomerant\\w*|antiaglomerante|lecitin\\w*|e[ -]?\\d{3}[a-z]?|vitamin\\w*|minerali|minerales|enzim\\w*|fermenti\\w*|fermentos\\w*|sali \\w+|sales \\w+|cloruro \\w+|citrat\\w+|lattato \\w+|lactato \\w+|pectina|gomma \\w+|goma \\w+|agar|carragenina|farina di carrube|harina de algarroba|gelatina|colla di pesce|agente \\w+|e|ed|y|con|da|di|il|la|lo|le|dei|del|della|delle|in|per|su|de|el|los|las|totale|ingredient\\w*|contiene|contiene|cioccolato|chocolate|espessant\\w*|cultura(?: \\w+)?|cacau|yodo|iodo|iodio|calcio|hierro|zinc|magnesio|potasio|cultivos?(?: \\w+)?|cacao|burro di cacao|manteca de cacao|massa di cacao|masa de cacao|vaniglia|vainilla|vanillina|spezie|especias?|erbe aromatiche|hierbas?|noce moscata|nuez moscada|alloro|laurel|rosmarino|romero|salvia|timo|tomillo|maggiorana|menta|sesamo|semi di \\w+|semillas?|semi|olive|aceitunas?|capperi|alcaparras?|alghe|algas?)(?: .*)?$');
+  var NEUTRAL = new RegExp('^(?:acqua|agua|sale|sal|sale marino|sal marina|sale iodato|sal yodada|lievit\\w+|levadur\\w+|agenti lievitanti|gasificante|bicarbonato\\w*|carbonat\\w+|acid[oi] \\w+|acido \\w+|acidificant\\w*|acidulante|conservant\\w*|conservador\\w*|antiossidant\\w*|antioxidante|colorant\\w*|stabilizzant\\w*|estabilizant\\w*|estabilizador\\w*|emulsionant\\w*|emulgent\\w*|addensant\\w*|espesant\\w*|gelificant\\w*|gelificante|regolator\\w*|regulador\\w*|correttor\\w*|corrector\\w*|esaltator\\w*|potenciador\\w*|antiagglomerant\\w*|antiaglomerante|lecitin\\w*|e[ -]?\\d{3}[a-z]?|vitamin\\w*|minerali|minerales|enzim\\w*|fermenti\\w*|fermentos\\w*|sali \\w+|sales \\w+|cloruro \\w+|citrat\\w+|lattato \\w+|lactato \\w+|pectina|gomma \\w+|goma \\w+|agar|carragenina|farina di carrube|harina de algarroba|gelatina|colla di pesce|agente \\w+|e|ed|y|con|da|di|il|la|lo|le|dei|del|della|delle|in|per|su|de|el|los|las|totale|ingredient\\w*|contiene|contiene|cioccolato|chocolate|italia|spagna|espana|francia|germania|portogallo|ue|non ue|unione europea|paesi ue|origen\\b.*|origine\\b.*|origem\\b.*|ascorb\\w+|nitrat\\w+|nitrit\\w+|sorbat\\w+|benzoat\\w+|propionat\\w+|solfit\\w+|sulfit\\w+|citrat\\w+|fosfat\\w+|carbonat\\w+|tartrat\\w+|lattato \\w+|lactato \\w+|glutammat\\w+|glutamat\\w+|sodio|potassio|espessant\\w*|cultura(?: \\w+)?|cacau|yodo|iodo|iodio|calcio|hierro|zinc|magnesio|potasio|cultivos?(?: \\w+)?|cacao|burro di cacao|manteca de cacao|massa di cacao|masa de cacao|vaniglia|vainilla|vanillina|spezie|especias?|erbe aromatiche|hierbas?|noce moscata|nuez moscada|alloro|laurel|rosmarino|romero|salvia|timo|tomillo|maggiorana|menta|sesamo|semi di \\w+|semillas?|semi|olive|aceitunas?|capperi|alcaparras?|alghe|algas?)(?: .*)?$');
 
   /* ---------- estrazione del testo ---------- */
   // fine dell'elenco ingredienti: valori nutrizionali, scadenza, conservazione, garanzie del produttore, avvertenze
-  var STOP = /(valori nutrizional\w*|valores? nutricional\w*|dichiarazione nutrizionale|declaracion nutricional|informazioni nutrizional\w*|informacion nutricional|valori medi|valores medios|per 100 ?g|por 100 ?g|por cada 100|energia\b|da consumars\w*|da consumare|consumare (?:preferibilmente )?entro|consumir (?:preferentemente )?(?:antes|ates)|consumir preferentemente|consumir de preferencia|fecha de caducidad|caducidad|conservar\w*|modalita di conservazione|conservacion|mantener|prodotto (?:in|da|per)\b|confezionato|envasado|elaborado (?:en|por)|fabricado|lotto\b|lote\b|scadenza|tmc\b|peso netto|peso neto|puo contenere|puede contener|potrebbe contenere|podria contener|pode conter|tracce|trazas|stabilimento|instalacion|instalaciones|istruzioni|instrucciones|modo de empleo|preparazione|preparacion|origine\b|origen\b|allergeni|alergenos|contiene:|contiene :|producto garantizad\w*|prodotto garantit\w*|produto garantid\w*|garantizad\w+|garantit\w+)/;
+  var STOP = /(valori nutrizional\w*|valores? nutricional\w*|dichiarazione nutrizionale|declaracion nutricional|informazioni nutrizional\w*|informacion nutricional|valori medi|valores medios|per 100 ?g|por 100 ?g|por cada 100|energia\b|da consumars\w*|da consumare|consumare (?:preferibilmente )?entro|consumir (?:preferentemente )?(?:antes|ates)|consumir preferentemente|consumir de preferencia|fecha de caducidad|caducidad|conservar\w*|modalita di conservazione|conservacion|mantener|lotto\b|lote\b|scadenza|tmc\b|peso netto|peso neto|puo contenere|puede contener|potrebbe contenere|podria contener|pode conter|tracce|trazas|stabilimento|instalacion|instalaciones|istruzioni|instrucciones|modo de empleo|preparazione|preparacion|allergeni|alergenos|contiene:|contiene :|producto garantizad\w*|prodotto garantit\w*|produto garantid\w*|garantizad\w+|garantit\w+)/;
   // frasi di garanzia subito dopo un punto: "Sin gluten.", "Producto sin lactosa", "Vegana"...
-  var STOP2 = /[.;]\s*(?:producto |prodotto |produto |alimento )?(?:sin gluten|senza glutine|sem gluten|isento de gluten|sin lactosa|senza lattosio|sem lactose|apto para|adatto a|vegan[oa]?\b|naturalmente (?:sin|senza|sem)|libre de|exento de|puede contener|puo contenere|pode conter)/;
+  // voci che chiudono l'elenco solo FUORI dalle parentesi: "(prodotto in Italia)" resta ingrediente
+  var STOP_SOFT = /(prodotto (?:in|da|per)\b|confezionato|envasado|elaborado (?:en|por)|fabricado|lotto\b|lote\b)/g;
+  var STOP2 = /[.;]\s*(?:producto |prodotto |produto |alimento )?(?:origine|origen|origem|paese di origine|pais de origen|sin gluten|senza glutine|sem gluten|isento de gluten|sin lactosa|senza lattosio|sem lactose|apto para|adatto a|vegan[oa]?\b|naturalmente (?:sin|senza|sem)|libre de|exento de|puede contener|puo contenere|pode conter)/;
   var TRACE_MARK = /(puo contenere|puede contener|potrebbe contenere|podria contener|pode conter|tracce di|trazas de|trazas|stabilimento che (?:utilizza|lavora|trasforma)|prodotto in (?:uno )?stabilimento|elaborado en (?:una )?(?:instalacion|fabrica)|fabricado en (?:una )?(?:instalacion|fabrica)|producido en|puo contenere tracce)/;
   // frasi cercate "a occhio" (con errori di lettura): le prime annunciano l'allergene subito dopo, le seconde lo precedono
   var CLAIM_FUZZY = ['sin gluten', 'sem gluten', 'senza glutine', 'sin lactosa', 'producto garantizado'];
@@ -381,6 +383,13 @@
     var rest = tl.slice(start);
     var cuts = [];
     var s1 = STOP.exec(rest); if (s1) cuts.push(s1.index);
+    STOP_SOFT.lastIndex = 0;
+    var sm;
+    while ((sm = STOP_SOFT.exec(rest)) !== null) {
+      var before0 = rest.slice(0, sm.index);
+      var depth0 = (before0.match(/[(\[]/g) || []).length - (before0.match(/[)\]]/g) || []).length;
+      if (depth0 <= 0) { cuts.push(sm.index); break; }
+    }
     var s2 = STOP2.exec(rest); if (s2) cuts.push(s2.index + 1);
     CLAIM_FUZZY.forEach(function (p) {
       var a = approx(rest, p, Math.floor(p.length * 0.22));
@@ -410,7 +419,7 @@
   }
 
   /* ---------- tokenizzazione degli ingredienti ---------- */
-  var JUNK = /(contener|contenere|conter\b|otros frutos|consumir|consumo|preferen|antes de|antes del|caducid|conservar|refriger|lote\b|envas|reciclar|www|\.com|\.es\b|garantiz|garantid|garantit|fecha de|ver tapa|ver tampa|ver la tapa)/;
+  var JUNK = /(^origin[ei]\b|^origen\b|^origem\b|^prodotto in\b|^producido en\b|^elaborado en\b|contener|contenere|conter\b|otros frutos|consumir|consumo|preferen|antes de|antes del|caducid|conservar|refriger|lote\b|envas|reciclar|www|\.com|\.es\b|garantiz|garantid|garantit|fecha de|ver tapa|ver tampa|ver la tapa)/;
   function cleanToken(tk) {
     return tk.replace(/\d+(?:[.,]\d+)?\s*%/g, ' ').replace(/[*†=_~|<>«»"]/g, ' ')
       .replace(/\b(?:da agricoltura biologica|de agricultura ecologica|biologic[oa]|ecologic[oa]|bio)\b/gi, ' ')
@@ -512,6 +521,9 @@
     active.forEach(function (i) { result.byIntol[i] = { level: levels[i], color: 'G', items: [] }; });
 
     if (!tokens.length) { result.overall = active.length ? 'U' : 'N'; notes.push('Non sono riuscito a leggere una lista di ingredienti.'); return result; }
+    var after = sec.full ? sec.full.slice(0, 600) : '';
+    var cutShort = sec.header && tokens.length <= 2 && (after.slice(after.search(/ingred/) >= 0 ? after.search(/ingred/) : 0, 400).match(/,/g) || []).length >= 4;
+    if (cutShort) notes.push('Attenzione: la lista sembra più lunga di quanto ho letto. Controlla "Testo letto" e correggilo se serve.');
     if (!sec.header) notes.push('Non ho trovato la parola "Ingredienti": ho analizzato tutto il testo letto.');
     if (lacFree && levels.lattosio > 0 && levels.lattosio < 4) notes.push('L\'etichetta dichiara "senza lattosio": i latticini sono considerati verdi. Controlla la dicitura sulla confezione.');
     if (lacFree && levels.lattosio === 4) notes.push('L\'etichetta dichiara "senza lattosio", ma per un profilo allergico questo non basta: conta il latte e le sue proteine.');
@@ -585,7 +597,7 @@
     if (fixes.length) notes.push('Ho corretto piccoli errori di lettura (' + fixes.slice(0, 3).map(function (f) { return f[0] + ' → ' + f[1]; }).join(', ') + ').');
     // lettura dubbia: troppe parole senza senso o non classificabili
     var bad = result.garbled.length + (levels.fruttosio > 0 ? result.unclassified.length : 0);
-    result.doubtful = (tokens.length < 4 && !sec.header) || (tokens.length >= 3 && (result.garbled.length / tokens.length > 0.25 || bad / tokens.length > 0.4));
+    result.doubtful = cutShort || (tokens.length < 4 && !sec.header) || (tokens.length >= 3 && (result.garbled.length / tokens.length > 0.25 || bad / tokens.length > 0.4));
     if (result.garbled.length) notes.push('Non riesco a leggere: ' + result.garbled.slice(0, 4).join(', ') + '. Correggi il testo qui sotto o rifai la foto.');
 
     var overall = 'G';
