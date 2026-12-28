@@ -63,7 +63,7 @@ t('ogni forma concentrata ha il motivo', () => {
   const r = A('Ingredienti: succo di mela concentrato', P(0, 0, 0).fruttosio ? P(4, 0, 0) : P(4, 0, 0));
   assert.ok(/concentrata/.test(r.byIntol.fruttosio.items[0].reason));
 });
-t('zucchero: G Y Y R (leggero lo accetta)', () => { assert.strictEqual(seq(FR, 'Ingredienti: farina, zucchero'), 'GYYR'); });
+t('zucchero: G Y R R (rosso da molto intollerante)', () => { assert.strictEqual(seq(FR, 'Ingredienti: farina, zucchero'), 'GYRR'); });
 t('sciroppo glucosio-fruttosio e miele: rossi sempre', () => {
   assert.strictEqual(seq(FR, 'Ingredienti: sciroppo di glucosio-fruttosio'), 'RRRR');
   assert.strictEqual(seq(FR, 'Ingredienti: farina, miele'), 'RRRR');
@@ -202,7 +202,7 @@ t('etichetta 2 (crema di mandorle): verde, avena resta verde perche\' "sin glute
 const NUT = 'Ingredientes: azúcar, manteca de palma, AVELLANAS (13%), garbanzos, cacao desgrasado (7,4%), jarabe de arroz en polvo, emulgentes: lecitinas (SOJA), sal, aromas. Sin gluten. Puede contener LECHE debido a que este producto se fabrica en un establecimiento que utiliza leche. Ingredientes: açúcar, gordura de palma';
 t('etichetta 3 (Nutella plant-based): fruttosio rosso (azucar), tracce di latte per livello', () => {
   assert.strictEqual(A(NUT, P(4, 0, 0)).overall, 'R');
-  assert.strictEqual(A(NUT, P(3, 0, 0)).overall, 'Y');             // azucar giallo, sciroppo di riso giallo
+  assert.strictEqual(A(NUT, P(3, 0, 0)).overall, 'R');             // azucar rosso da molto intollerante
   assert.strictEqual(A(NUT, P(0, 4, 0)).byIntol.lattosio.color, 'R');
   assert.strictEqual(A(NUT, P(0, 3, 0)).byIntol.lattosio.color, 'Y');
   assert.strictEqual(A(NUT, P(0, 2, 0)).byIntol.lattosio.color, 'G');
@@ -297,3 +297,7 @@ t('header "Ingredientes" (anche OCR con 1) e slogan "ingredientes de origen vege
 
 console.log('\n' + pass + ' ok, ' + fail + ' falliti');
 process.exit(fail ? 1 : 0);
+t('fruttosio: gluten, tiamina, vainilla, dicitura bio non sono "non classificati"', () => {
+  const r = Rules.analyze('Ingredientes: harina de trigo, gluten, extracto natural de vainilla, tiamina, Procedente de agricultura ecológica', { fruttosio: 3, lattosio: 0, glutine: 0 });
+  assert.ok(!r.byIntol.fruttosio.items.some(i => i.unclassified), JSON.stringify(r.byIntol.fruttosio.items));
+});
